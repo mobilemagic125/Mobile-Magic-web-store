@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Trash2,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/catalog";
 import SEO from "@/components/SEO";
 import { toast } from "sonner";
+import { placeOrder, createCheckoutToken } from "@/lib/orders-api";
 
 interface SubmittedOrder {
   reference: string;
@@ -40,6 +41,8 @@ interface SubmittedOrder {
   shippingCost: number;
   total: number;
   createdAt: string;
+  /** False when the server never got the order and the customer only has WhatsApp. */
+  recorded: boolean;
 }
 
 const Checkout = () => {
@@ -53,6 +56,10 @@ const Checkout = () => {
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  // One token per checkout, reused on retry so the same order cannot be saved twice.
+  const clientTokenRef = useRef<string>(createCheckoutToken());
 
   const selectedGov = EGYPT_GOVERNORATES.find((g) => g.id === governorateId);
   const shipping = calculateShipping(totalPrice);
@@ -79,40 +86,69 @@ const Checkout = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) {
+  const submitOrder = async (options?: { retry?: boolean }) => {
+    if (submitting) return;
+    if (!options?.retry && !validate()) {
       toast.error("يرجى مراجعة البيانات المطلوبة");
       return;
     }
 
-    const reference = `MM-${Math.floor(100000 + Math.random() * 900000)}`;
-    const order: SubmittedOrder = {
-      reference,
-      customerName: fullName.trim(),
+    setSubmitError("");
+    setSubmitting(true);
+
+    const customer = {
+      name: fullName.trim(),
       phone: phone.trim(),
-      altPhone: altPhone.trim(),
-      governorateName: selectedGov?.name ?? governorateId,
-      deliveryEstimate: selectedGov?.deliveryEstimate ?? "2 - 5 أيام عمل",
+      alt_phone: altPhone.trim(),
+      governorate: selectedGov?.name ?? governorateId,
       address: address.trim(),
       notes: notes.trim(),
-      items: [...items],
-      subtotal: totalPrice,
-      shippingCost: shipping.cost,
-      total: finalTotal,
-      createdAt: new Date().toISOString(),
     };
 
-    try {
-      const existing = JSON.parse(localStorage.getItem("mm-orders") || "[]");
-      localStorage.setItem("mm-orders", JSON.stringify([order, ...existing].slice(0, 10)));
-    } catch {
-      // ignore storage errors
+    const outcome = await placeOrder(customer, items, clientTokenRef.current);
+    setSubmitting(false);
+
+    if (outcome.status === "rejected") {
+      setSubmitError(outcome.message);
+      toast.error(outcome.message);
+      return;
+    }
+
+    const recorded = outcome.status === "recorded";
+    const serverTotals = recorded ? outcome.order : null;
+
+    const order: SubmittedOrder = {
+      // A temporary reference can never be mistaken for a saved order number.
+      reference: recorded
+        ? outcome.order.reference
+        : `TMP-${Math.floor(100000 + Math.random() * 900000)}`,
+      customerName: customer.name,
+      phone: customer.phone,
+      altPhone: customer.alt_phone,
+      governorateName: customer.governorate,
+      deliveryEstimate: selectedGov?.deliveryEstimate ?? "2 - 5 أيام عمل",
+      address: customer.address,
+      notes: customer.notes,
+      items: [...items],
+      subtotal: serverTotals ? serverTotals.subtotal : totalPrice,
+      shippingCost: serverTotals ? serverTotals.shipping : shipping.cost,
+      total: serverTotals ? serverTotals.total : finalTotal,
+      createdAt: new Date().toISOString(),
+      recorded,
+    };
+
+    if (recorded) {
+      clientTokenRef.current = createCheckoutToken();
+      clearCart();
+      toast.success(`تم تسجيل طلبك رقم ${order.reference} بنجاح!`);
     }
 
     setSubmittedOrder(order);
-    clearCart();
-    toast.success(`تم تسجيل طلبك رقم ${reference} بنجاح!`);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitOrder();
   };
 
   if (submittedOrder) {
@@ -126,8 +162,12 @@ const Checkout = () => {
       .join("\n");
 
     const whatsappSummary = [
-      `طلب جديد من متجر Mobile Magic 🛒`,
-      `رقم الطلب: ${submittedOrder.reference}`,
+      submittedOrder.recorded
+        ? `طلب جديد من متجر Mobile Magic 🛒`
+        : `⚠️ طلب لم يُسجل في النظام — يرجى تسجيله يدوياً`,
+      submittedOrder.recorded
+        ? `رقم الطلب: ${submittedOrder.reference}`
+        : `رقم مؤقت: ${submittedOrder.reference} (لم يُسجل على السيرفر)`,
       `الاسم: ${submittedOrder.customerName}`,
       `الموبايل: ${submittedOrder.phone}`,
       submittedOrder.altPhone ? `رقم بديل: ${submittedOrder.altPhone}` : null,
@@ -151,17 +191,45 @@ const Checkout = () => {
           <div className="w-16 h-16 bg-success/15 text-success rounded-2xl flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 size={36} />
           </div>
-          <span className="inline-block text-xs font-extrabold bg-primary/10 text-primary px-3 py-1 rounded-full mb-2 tabular-price">
-            رقم الطلب: {submittedOrder.reference}
+          <span
+            className={`inline-block text-xs font-extrabold px-3 py-1 rounded-full mb-2 tabular-price ${
+              submittedOrder.recorded
+                ? "bg-primary/10 text-primary"
+                : "bg-destructive/10 text-destructive"
+            }`}
+          >
+            {submittedOrder.recorded ? "رقم الطلب" : "رقم مؤقت"}: {submittedOrder.reference}
           </span>
           <h1 className="text-2xl sm:text-3xl font-black text-foreground mb-2">
-            تم تسجيل طلبك بنجاح!
+            {submittedOrder.recorded ? "تم تسجيل طلبك بنجاح!" : "طلبك جاهز، لكن لسه ما اتسجلش"}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto">
             شكراً لتسوقك من Mobile Magic يا{" "}
-            <strong className="text-foreground">{submittedOrder.customerName}</strong>. يمكنك تأكيد
-            الطلب مباشرة عبر واتساب لتسريع التجهيز والشحن.
+            <strong className="text-foreground">{submittedOrder.customerName}</strong>.{" "}
+            {submittedOrder.recorded
+              ? "يمكنك تأكيد الطلب مباشرة عبر واتساب لتسريع التجهيز والشحن."
+              : "ابعت تفاصيل الطلب على واتساب زي ما هي، وفريق المتجر هيسجله بنفسه."}
           </p>
+
+          {!submittedOrder.recorded && (
+            <div className="mt-5 text-right bg-destructive/10 border border-destructive/25 rounded-2xl p-4">
+              <p className="text-sm font-extrabold text-destructive mb-1">
+                الطلب لم يُسجل في قاعدة بيانات المتجر
+              </p>
+              <p className="text-xs text-foreground/80 leading-relaxed">
+                الاتصال بالسيرفر فشل، فالمتجر لسه مش شايف الطلب ده في لوحة الطلبات. ابعت الرسالة على
+                واتساب عشان ما يضيعش، أو جرّب تسجيله تاني من الزر اللي تحت.
+              </p>
+              <button
+                type="button"
+                onClick={() => void submitOrder({ retry: true })}
+                disabled={submitting}
+                className="mt-3 inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-destructive text-white font-bold text-sm disabled:opacity-60"
+              >
+                {submitting ? "بيحاول تاني..." : "إعادة محاولة التسجيل"}
+              </button>
+            </div>
+          )}
 
           {/* Direct WhatsApp Order Confirmation CTA */}
           <div className="mt-6">
@@ -594,12 +662,23 @@ const Checkout = () => {
               </p>
             </div>
 
+            {submitError && (
+              <div className="bg-destructive/10 border border-destructive/25 rounded-xl p-3.5 text-sm font-bold text-destructive">
+                {submitError}
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full min-h-[54px] bg-success hover:bg-success/90 text-success-foreground font-extrabold rounded-xl shadow-lg transition text-base sm:text-lg flex justify-center items-center gap-2 mt-2"
+              disabled={submitting}
+              className="w-full min-h-[54px] bg-success hover:bg-success/90 text-success-foreground font-extrabold rounded-xl shadow-lg transition text-base sm:text-lg flex justify-center items-center gap-2 mt-2 disabled:opacity-70"
             >
               <CheckCircle2 size={20} />
-              <span>تأكيد الطلب الآن ({formatPrice(finalTotal)})</span>
+              <span>
+                {submitting
+                  ? "بيتم تسجيل الطلب..."
+                  : `تأكيد الطلب الآن (${formatPrice(finalTotal)})`}
+              </span>
             </button>
           </form>
         </div>

@@ -1,4 +1,7 @@
-project_id = "eaqgzxxlxzzrsrprikps"
+project_id = "ahvpdqwhfcpppetuemyq"
 
 [functions.chat]
+verify_jwt = false
+
+[functions.place-order]
 verify_jwt = false

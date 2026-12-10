@@ -67,6 +67,13 @@ const fixtures = vi.hoisted(() => {
   };
 });
 
+const ordersApi = vi.hoisted(() => ({ placeOrder: vi.fn() }));
+
+vi.mock("@/lib/orders-api", () => ({
+  createCheckoutToken: () => "test-checkout-token",
+  placeOrder: ordersApi.placeOrder,
+}));
+
 vi.mock("@/lib/catalog-api", () => ({
   MAX_PAGE_SIZE: 48,
   fetchProducts: vi.fn(async (query: ProductQuery) => {
@@ -223,6 +230,7 @@ describe("Catalog mapping from the database", () => {
 
 describe("Storefront UI against the live data layer", () => {
   beforeEach(() => {
+    ordersApi.placeOrder.mockReset();
     localStorage.clear();
     vi.clearAllMocks();
   });
@@ -315,7 +323,29 @@ describe("Storefront UI against the live data layer", () => {
     expect(await screen.findByText("المنتج غير موجود")).toBeInTheDocument();
   });
 
-  it("validates checkout and creates a confirmation with an order reference", async () => {
+  const fillCheckoutForm = () => {
+    fireEvent.change(screen.getByLabelText(/الاسم بالكامل/), { target: { value: "أحمد محمود" } });
+    fireEvent.change(screen.getByLabelText(/رقم الموبايل/), { target: { value: "01001266115" } });
+    fireEvent.change(screen.getByLabelText(/المحافظة/), { target: { value: "cairo" } });
+    fireEvent.change(screen.getByLabelText(/العنوان بالتفصيل/), {
+      target: { value: "شارع التحرير عمارة 12 الدور الثالث" },
+    });
+  };
+
+  it("validates checkout and shows the server order number after a recorded order", async () => {
+    ordersApi.placeOrder.mockResolvedValue({
+      status: "recorded",
+      order: {
+        ok: true,
+        reference: "MM-777777",
+        subtotal: 650,
+        shipping: 0,
+        total: 650,
+        createdAt: null,
+        duplicated: false,
+      },
+    });
+
     localStorage.setItem(
       "mm-cart",
       JSON.stringify([{ product: fixtures.products[0], quantity: 1 }]),
@@ -331,15 +361,72 @@ describe("Storefront UI against the live data layer", () => {
     fireEvent.click(screen.getByRole("button", { name: /تأكيد الطلب الآن/ }));
     expect(screen.getByText(/يرجى كتابة الاسم بالكامل/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/الاسم بالكامل/), { target: { value: "أحمد محمود" } });
-    fireEvent.change(screen.getByLabelText(/رقم الموبايل/), { target: { value: "01001266115" } });
-    fireEvent.change(screen.getByLabelText(/المحافظة/), { target: { value: "cairo" } });
-    fireEvent.change(screen.getByLabelText(/العنوان بالتفصيل/), {
-      target: { value: "شارع التحرير عمارة 12 الدور الثالث" },
+    fillCheckoutForm();
+    fireEvent.click(screen.getByRole("button", { name: /تأكيد الطلب الآن/ }));
+
+    expect(await screen.findByText("تم تسجيل طلبك بنجاح!")).toBeInTheDocument();
+    expect(screen.getByText(/رقم الطلب: MM-777777/)).toBeInTheDocument();
+    // The order went to the server once, with the cart lines only.
+    expect(ordersApi.placeOrder).toHaveBeenCalledTimes(1);
+    const [, items, token] = ordersApi.placeOrder.mock.calls[0];
+    expect(items).toEqual([{ product: fixtures.products[0], quantity: 1 }]);
+    expect(token).toBe("test-checkout-token");
+  });
+
+  it("still reaches WhatsApp when the server write fails, and says the order is not saved", async () => {
+    ordersApi.placeOrder.mockResolvedValue({
+      status: "failed",
+      message: "تعذر الوصول للسيرفر.",
     });
 
+    localStorage.setItem(
+      "mm-cart",
+      JSON.stringify([{ product: fixtures.products[0], quantity: 1 }]),
+    );
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/checkout" element={<Checkout />} />
+      </Routes>,
+      "/checkout",
+    );
+
+    fillCheckoutForm();
     fireEvent.click(screen.getByRole("button", { name: /تأكيد الطلب الآن/ }));
-    expect(await screen.findByText("تم تسجيل طلبك بنجاح!")).toBeInTheDocument();
-    expect(screen.getByText(/رقم الطلب: MM-/)).toBeInTheDocument();
+
+    expect(await screen.findByText("طلبك جاهز، لكن لسه ما اتسجلش")).toBeInTheDocument();
+    expect(screen.getByText("الطلب لم يُسجل في قاعدة بيانات المتجر")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /إعادة محاولة التسجيل/ })).toBeInTheDocument();
+
+    const whatsapp = screen.getByRole("link", { name: /واتساب/ }) as HTMLAnchorElement;
+    expect(decodeURIComponent(whatsapp.href)).toContain("طلب لم يُسجل في النظام");
+    expect(decodeURIComponent(whatsapp.href)).toContain("TMP-");
+  });
+
+  it("keeps the customer on the form when the server rejects the cart", async () => {
+    ordersApi.placeOrder.mockResolvedValue({
+      status: "rejected",
+      message: "في منتجات في سلتك اتغيرت (السعر أو الكمية المتاحة). راجع السلة وحاول تاني.",
+    });
+
+    localStorage.setItem(
+      "mm-cart",
+      JSON.stringify([{ product: fixtures.products[0], quantity: 1 }]),
+    );
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/checkout" element={<Checkout />} />
+      </Routes>,
+      "/checkout",
+    );
+
+    fillCheckoutForm();
+    fireEvent.click(screen.getByRole("button", { name: /تأكيد الطلب الآن/ }));
+
+    expect(
+      await screen.findByText(/في منتجات في سلتك اتغيرت/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("تم تسجيل طلبك بنجاح!")).not.toBeInTheDocument();
   });
 });

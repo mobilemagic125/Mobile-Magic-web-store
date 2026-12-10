@@ -16,6 +16,7 @@ import Index from "./pages/Index";
 const Shop = lazy(() => import("./pages/Shop"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
 const Checkout = lazy(() => import("./pages/Checkout"));
+const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ChatBot = lazy(() => import("@/components/ChatBot"));
 
@@ -30,6 +31,30 @@ const PageLoader = () => (
   </div>
 );
 
+/** The storefront: header, footer, cart drawer and the shop assistant. */
+const StoreLayout = () => (
+  <div className="flex flex-col min-h-screen">
+    <Header />
+    <main className="flex-grow">
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/product/:id" element={<ProductPage />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </main>
+    <Footer />
+    <BottomNav />
+    <CartDrawer />
+    <Suspense fallback={null}>
+      <ChatBot />
+    </Suspense>
+  </div>
+);
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -39,26 +64,18 @@ const App = () => (
           <Sonner position="top-center" dir="rtl" richColors />
           <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <ScrollToTop />
-            <div className="flex flex-col min-h-screen">
-              <Header />
-              <main className="flex-grow">
-                <Suspense fallback={<PageLoader />}>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/shop" element={<Shop />} />
-                    <Route path="/product/:id" element={<ProductPage />} />
-                    <Route path="/checkout" element={<Checkout />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </Suspense>
-              </main>
-              <Footer />
-              <BottomNav />
-              <CartDrawer />
-              <Suspense fallback={null}>
-                <ChatBot />
-              </Suspense>
-            </div>
+            <Routes>
+              {/* The order desk is its own screen, without the shop chrome. */}
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <Admin />
+                  </Suspense>
+                }
+              />
+              <Route path="*" element={<StoreLayout />} />
+            </Routes>
           </BrowserRouter>
         </CartProvider>
       </WishlistProvider>

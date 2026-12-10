@@ -77,6 +77,97 @@ export type Database = {
         }
         Relationships: []
       }
+      orders: {
+        Row: {
+          id: string
+          reference: string
+          status: string
+          payment_method: string
+          customer_name: string
+          customer_phone: string
+          alt_phone: string | null
+          governorate: string | null
+          address: string
+          notes: string | null
+          subtotal_egp: number
+          shipping_egp: number
+          total_egp: number
+          created_at: string
+          updated_at: string
+          client_token: string | null
+        }
+        Insert: {
+          id?: string
+          reference: string
+          status?: string
+          payment_method?: string
+          customer_name: string
+          customer_phone: string
+          alt_phone?: string | null
+          governorate?: string | null
+          address: string
+          notes?: string | null
+          subtotal_egp: number
+          shipping_egp?: number
+          total_egp: number
+          created_at?: string
+          updated_at?: string
+          client_token?: string | null
+        }
+        Update: {
+          id?: string
+          reference?: string
+          status?: string
+          payment_method?: string
+          customer_name?: string
+          customer_phone?: string
+          alt_phone?: string | null
+          governorate?: string | null
+          address?: string
+          notes?: string | null
+          subtotal_egp?: number
+          shipping_egp?: number
+          total_egp?: number
+          created_at?: string
+          updated_at?: string
+          client_token?: string | null
+        }
+        Relationships: []
+      }
+      order_items: {
+        Row: {
+          id: number
+          order_id: string
+          sku: string
+          name_snapshot: string
+          quantity: number
+          unit_price_egp: number
+        }
+        Insert: {
+          id?: number
+          order_id: string
+          sku: string
+          name_snapshot: string
+          quantity: number
+          unit_price_egp: number
+        }
+        Update: {
+          id?: number
+          order_id?: string
+          sku?: string
+          name_snapshot?: string
+          quantity?: number
+          unit_price_egp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
