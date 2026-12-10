@@ -168,12 +168,63 @@ export type Database = {
           },
         ]
       }
+      product_changes: {
+        Row: {
+          id: number
+          sku: string
+          name_snapshot: string | null
+          field: string
+          old_value: string | null
+          new_value: string | null
+          changed_by: string | null
+          changed_at: string
+        }
+        Insert: {
+          id?: number
+          sku: string
+          name_snapshot?: string | null
+          field: string
+          old_value?: string | null
+          new_value?: string | null
+          changed_by?: string | null
+          changed_at?: string
+        }
+        Update: {
+          id?: number
+          sku?: string
+          name_snapshot?: string | null
+          field?: string
+          old_value?: string | null
+          new_value?: string | null
+          changed_by?: string | null
+          changed_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      desk_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      search_products_admin: {
+        Args: { p_query: string; p_limit?: number }
+        Returns: {
+          sku: string
+          name_ar: string | null
+          brand: string | null
+          product_type: string | null
+          category_slug: string | null
+          stock: number
+          price_egp: number | null
+          image_url: string | null
+          description_ar: string | null
+          is_active: boolean
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

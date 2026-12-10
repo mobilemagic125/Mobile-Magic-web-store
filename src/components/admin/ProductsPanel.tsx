@@ -1,0 +1,559 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Eye,
+  EyeOff,
+  History,
+  ImagePlus,
+  Package,
+  Pencil,
+  Search,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { formatPrice } from "@/lib/catalog";
+import { PLACEHOLDER_PRODUCT_IMAGE } from "@/data/category-visuals";
+import { stockLevel, stockLabel } from "@/lib/stock";
+import { checkProductDraft, type ProductDraft } from "@/lib/product-edit";
+import {
+  DeskError,
+  fetchProductChanges,
+  formatWhen,
+  saveProductDetails,
+  saveProductStock,
+  searchDeskProducts,
+  setProductVisibility,
+  uploadProductImage,
+  type DeskProduct,
+  type DeskSummary,
+  type ProductChangeRow,
+} from "@/lib/desk-api";
+
+const FIELD_LABELS: Record<string, string> = {
+  stock: "الكمية",
+  price: "السعر",
+  name: "الاسم",
+  description: "الوصف",
+  image: "الصورة",
+  visibility: "الظهور",
+};
+
+const LEVEL_STYLES: Record<string, string> = {
+  out: "bg-rose-100 text-rose-700 border-rose-200",
+  low: "bg-amber-100 text-amber-800 border-amber-200",
+  ok: "bg-emerald-100 text-emerald-800 border-emerald-200",
+};
+
+function errorText(error: unknown, fallback: string): string {
+  if (error instanceof DeskError) return error.message;
+  return fallback;
+}
+
+interface EditorProps {
+  product: DeskProduct;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
+  const [draft, setDraft] = useState<ProductDraft>({
+    name: product.name_ar ?? "",
+    price: product.price_egp != null ? String(product.price_egp) : "",
+    description: product.description_ar ?? "",
+    imageUrl: product.image_url ?? "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [visible, setVisible] = useState(product.is_active);
+  const [busyVisibility, setBusyVisibility] = useState(false);
+  const [changes, setChanges] = useState<ProductChangeRow[]>([]);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchProductChanges(product.sku)
+      .then((rows) => {
+        if (active) setChanges(rows);
+      })
+      .catch(() => {
+        if (active) setChanges([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product.sku]);
+
+  const handleUpload = async (file: File | null) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadProductImage(product.sku, file);
+      setDraft((current) => ({ ...current, imageUrl: url }));
+      toast.success("الصورة اترفعت. اضغط حفظ عشان تثبت على المنتج.");
+    } catch (error) {
+      toast.error(errorText(error, "تعذر رفع الصورة."));
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const handleSave = async () => {
+    const check = checkProductDraft(draft);
+    if (!check.value) {
+      setErrors(check.errors as Record<string, string>);
+      return;
+    }
+    const value = check.value;
+    setErrors({});
+    setSaving(true);
+    try {
+      await saveProductDetails(product.sku, value);
+      toast.success("المنتج اتحدث.");
+      onSaved();
+      onClose();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر حفظ المنتج."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleVisibility = async () => {
+    setBusyVisibility(true);
+    try {
+      await setProductVisibility(product.sku, !visible);
+      setVisible(!visible);
+      toast.success(!visible ? "المنتج بقى ظاهر في المتجر." : "المنتج اتخبى من المتجر.");
+      onSaved();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر تغيير ظهور المنتج."));
+    } finally {
+      setBusyVisibility(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-foreground/40 flex items-end sm:items-center justify-center">
+      <div className="bg-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-border max-h-[92vh] overflow-y-auto">
+        <div className="sticky top-0 bg-card border-b border-border px-5 py-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-black text-foreground">تعديل المنتج</h2>
+            <p className="text-[11px] text-muted-foreground tabular-price mt-0.5" dir="ltr">
+              {product.sku}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="w-9 h-9 rounded-xl border border-border flex items-center justify-center"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="px-5 py-4 space-y-4">
+          <div className="flex items-center gap-3">
+            <img
+              src={draft.imageUrl || PLACEHOLDER_PRODUCT_IMAGE}
+              alt=""
+              className="w-16 h-16 rounded-2xl object-cover bg-muted border border-border"
+            />
+            <div className="flex-1">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-background text-xs font-bold disabled:opacity-60"
+              >
+                <ImagePlus size={14} />
+                {uploading ? "بيترفع..." : "غيّر الصورة"}
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => void handleUpload(e.target.files?.[0] ?? null)}
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">JPG أو PNG أو WEBP، أقل من 5 ميجا.</p>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="product-name" className="block text-sm font-bold mb-1.5">
+              اسم المنتج
+            </label>
+            <input
+              id="product-name"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            />
+            {errors.name && <p className="text-xs font-bold text-destructive mt-1">{errors.name}</p>}
+          </div>
+
+          <div>
+            <label htmlFor="product-price" className="block text-sm font-bold mb-1.5">
+              السعر (جنيه)
+            </label>
+            <input
+              id="product-price"
+              value={draft.price}
+              onChange={(e) => setDraft({ ...draft, price: e.target.value })}
+              inputMode="decimal"
+              dir="ltr"
+              className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 text-left tabular-price"
+            />
+            {errors.price ? (
+              <p className="text-xs font-bold text-destructive mt-1">{errors.price}</p>
+            ) : (
+              <p className="text-[11px] text-muted-foreground mt-1">
+                الطلبات القديمة بتحتفظ بسعرها زي ما اتسجل، التغيير ده للطلبات الجديدة بس.
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="product-description" className="block text-sm font-bold mb-1.5">
+              الوصف
+            </label>
+            <textarea
+              id="product-description"
+              value={draft.description}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+              rows={4}
+              className="w-full border border-border rounded-xl px-3 py-2.5 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 resize-y"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="product-image-url" className="block text-sm font-bold mb-1.5">
+              لينك الصورة
+            </label>
+            <input
+              id="product-image-url"
+              value={draft.imageUrl}
+              onChange={(e) => setDraft({ ...draft, imageUrl: e.target.value })}
+              dir="ltr"
+              className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 text-left text-xs"
+              placeholder="https://..."
+            />
+            {errors.imageUrl && (
+              <p className="text-xs font-bold text-destructive mt-1">{errors.imageUrl}</p>
+            )}
+          </div>
+
+          <div className="bg-muted/50 border border-border rounded-2xl p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-foreground">
+                  {visible ? "ظاهر في المتجر" : "متخبي من المتجر"}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  الإخفاء بيشيله من المتجر والبحث، والطلبات القديمة بتفضل زي ما هي.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void toggleVisibility()}
+                disabled={busyVisibility}
+                className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-xs font-extrabold border flex-shrink-0 disabled:opacity-60 ${
+                  visible
+                    ? "bg-card border-border text-foreground"
+                    : "bg-primary text-primary-foreground border-primary"
+                }`}
+              >
+                {visible ? <EyeOff size={14} /> : <Eye size={14} />}
+                {visible ? "اخفيه" : "رجّعه"}
+              </button>
+            </div>
+          </div>
+
+          {changes.length > 0 && (
+            <div>
+              <p className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                <History size={13} /> آخر التعديلات
+              </p>
+              <ul className="space-y-1.5">
+                {changes.map((change) => (
+                  <li
+                    key={change.id}
+                    className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-1.5"
+                  >
+                    <span className="font-bold text-foreground">
+                      {FIELD_LABELS[change.field] ?? change.field}
+                    </span>
+                    <span className="tabular-price" dir="ltr">
+                      {change.old_value || "—"} ← {change.new_value || "—"}
+                    </span>
+                    <span>· {formatWhen(change.changed_at)}</span>
+                    {change.changed_by && (
+                      <span className="tabular-price" dir="ltr">
+                        · {change.changed_by}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <div className="sticky bottom-0 bg-card border-t border-border px-5 py-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving}
+            className="flex-1 min-h-[48px] bg-primary text-primary-foreground font-extrabold rounded-xl disabled:opacity-70"
+          >
+            {saving ? "بيتحفظ..." : "حفظ"}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[48px] px-4 rounded-xl border border-border bg-card text-sm font-bold"
+          >
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface Props {
+  summary: DeskSummary | null;
+  onChanged: () => void;
+}
+
+const ProductsPanel = ({ summary, onChanged }: Props) => {
+  const [term, setTerm] = useState("");
+  const [products, setProducts] = useState<DeskProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [editingSku, setEditingSku] = useState<string | null>(null);
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
+  const [savingSku, setSavingSku] = useState<string | null>(null);
+
+  const load = useCallback(async (searchTerm: string) => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const rows = await searchDeskProducts(searchTerm);
+      setProducts(rows);
+    } catch (error) {
+      setLoadError(errorText(error, "تعذر تحميل المنتجات."));
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => void load(term), 250);
+    return () => clearTimeout(timer);
+  }, [term, load]);
+
+  const saveStock = async (product: DeskProduct) => {
+    const raw = stockDrafts[product.sku];
+    if (raw === undefined) return;
+    const trimmed = raw.trim();
+    if (!/^\d{1,6}$/.test(trimmed)) {
+      toast.error("اكتب رقم صحيح للكمية، من غير كسور.");
+      return;
+    }
+    const next = Number.parseInt(trimmed, 10);
+    if (next === product.stock) {
+      setStockDrafts((current) => {
+        const copy = { ...current };
+        delete copy[product.sku];
+        return copy;
+      });
+      return;
+    }
+    setSavingSku(product.sku);
+    try {
+      await saveProductStock(product.sku, next);
+      setProducts((current) =>
+        current.map((row) => (row.sku === product.sku ? { ...row, stock: next } : row)),
+      );
+      setStockDrafts((current) => {
+        const copy = { ...current };
+        delete copy[product.sku];
+        return copy;
+      });
+      toast.success(`كمية ${product.name_ar ?? product.sku} بقت ${next}`);
+      onChanged();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر حفظ الكمية."));
+    } finally {
+      setSavingSku(null);
+    }
+  };
+
+  const editing = editingSku ? products.find((row) => row.sku === editingSku) : undefined;
+
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="bg-card border border-border rounded-2xl p-3.5">
+          <span className="text-xs text-muted-foreground block">خلص من المخزن</span>
+          <span className="text-xl font-black text-rose-600 tabular-price">
+            {summary?.zeroStock ?? 0}
+          </span>
+        </div>
+        <div className="bg-card border border-border rounded-2xl p-3.5">
+          <span className="text-xs text-muted-foreground block">
+            قرب يخلص ({summary?.lowThreshold ?? 5} أو أقل)
+          </span>
+          <span className="text-xl font-black text-amber-600 tabular-price">
+            {summary?.lowStock ?? 0}
+          </span>
+        </div>
+      </div>
+
+      <div className="relative mb-4">
+        <Search
+          size={16}
+          className="absolute top-1/2 -translate-y-1/2 right-3.5 text-muted-foreground"
+        />
+        <input
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="ابحث بالاسم أو الكود أو الماركة"
+          className="w-full min-h-[48px] border border-border rounded-xl pr-10 pl-10 bg-card outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+        />
+        {term && (
+          <button
+            type="button"
+            onClick={() => setTerm("")}
+            aria-label="مسح البحث"
+            className="absolute top-1/2 -translate-y-1/2 left-3 text-muted-foreground"
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
+      {loadError && (
+        <div className="bg-destructive/10 border border-destructive/25 rounded-2xl p-4 text-sm font-bold text-destructive mb-4">
+          {loadError}
+        </div>
+      )}
+
+      {!loadError && !loading && products.length === 0 && (
+        <div className="bg-card border border-border rounded-2xl p-8 text-center">
+          <Package size={28} className="mx-auto text-muted-foreground mb-3" />
+          <p className="text-sm font-bold text-foreground">مفيش منتج بالاسم ده</p>
+          <p className="text-xs text-muted-foreground mt-1">جرّب كلمة أقل أو كود المنتج.</p>
+        </div>
+      )}
+
+      <div className="space-y-2.5">
+        {products.map((product) => {
+          const level = stockLevel(product.stock);
+          const draft = stockDrafts[product.sku];
+          const dirty = draft !== undefined && draft.trim() !== String(product.stock);
+          return (
+            <div key={product.sku} className="bg-card border border-border rounded-2xl p-3">
+              <div className="flex items-start gap-3">
+                <img
+                  src={product.image_url || PLACEHOLDER_PRODUCT_IMAGE}
+                  alt=""
+                  className="w-14 h-14 rounded-xl object-cover bg-muted border border-border flex-shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-foreground leading-snug line-clamp-2">
+                    {product.name_ar || product.sku}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground tabular-price mt-0.5" dir="ltr">
+                    {product.sku}
+                    {product.brand ? ` · ${product.brand}` : ""}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span
+                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${LEVEL_STYLES[level]}`}
+                    >
+                      {stockLabel(product.stock)}
+                    </span>
+                    <span className="text-[11px] font-bold text-foreground tabular-price">
+                      {formatPrice(Number(product.price_egp ?? 0))}
+                    </span>
+                    {!product.is_active && (
+                      <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full border bg-muted text-muted-foreground border-border">
+                        متخبي
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 mt-3">
+                <div className="flex items-center gap-1.5 flex-1">
+                  <label
+                    htmlFor={`stock-${product.sku}`}
+                    className="text-[11px] font-bold text-muted-foreground flex-shrink-0"
+                  >
+                    الكمية
+                  </label>
+                  <input
+                    id={`stock-${product.sku}`}
+                    value={draft ?? String(product.stock)}
+                    onChange={(e) =>
+                      setStockDrafts((current) => ({ ...current, [product.sku]: e.target.value }))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void saveStock(product);
+                    }}
+                    inputMode="numeric"
+                    dir="ltr"
+                    className="w-20 min-h-[38px] border border-border rounded-lg px-2 bg-background text-center font-bold tabular-price outline-none focus:border-primary"
+                  />
+                  {dirty && (
+                    <button
+                      type="button"
+                      onClick={() => void saveStock(product)}
+                      disabled={savingSku === product.sku}
+                      className="h-[38px] px-3 rounded-lg bg-primary text-primary-foreground text-xs font-extrabold disabled:opacity-60"
+                    >
+                      {savingSku === product.sku ? "..." : "حفظ"}
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingSku(product.sku)}
+                  className="inline-flex items-center gap-1.5 h-[38px] px-3 rounded-lg border border-border bg-background text-xs font-bold"
+                >
+                  <Pencil size={13} /> تعديل
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {products.length > 0 && (
+        <p className="text-center text-xs text-muted-foreground mt-5 flex items-center justify-center gap-1.5">
+          <AlertTriangle size={12} /> أول 30 نتيجة، والأقل كمية الأول
+        </p>
+      )}
+
+      {editing && (
+        <ProductEditor
+          product={editing}
+          onClose={() => setEditingSku(null)}
+          onSaved={() => {
+            void load(term);
+            onChanged();
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default ProductsPanel;

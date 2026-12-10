@@ -1,0 +1,323 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  BadgeCheck,
+  CheckCircle2,
+  MessageCircle,
+  Phone,
+  RefreshCw,
+  ShieldAlert,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { formatPrice } from "@/lib/catalog";
+import { toast } from "sonner";
+
+/**
+ * Orders as they arrived, newest first.
+ *
+ * The page reads through the anon key, so the database decides what it can see:
+ * `orders` and `order_items` only allow a signed-in user whose email is the shop
+ * owner's. Nobody else, signed in or not, gets a single row.
+ */
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "جديد",
+  confirmed: "تم التأكيد",
+  fulfilled: "تم التسليم",
+  canceled: "ملغي",
+};
+
+const STATUS_STYLES: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-800 border-amber-200",
+  confirmed: "bg-blue-100 text-blue-800 border-blue-200",
+  fulfilled: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  canceled: "bg-rose-100 text-rose-800 border-rose-200",
+};
+
+interface OrderItemRow {
+  id: number;
+  sku: string;
+  name_snapshot: string;
+  quantity: number;
+  unit_price_egp: number;
+}
+
+interface OrderRow {
+  id: string;
+  reference: string;
+  status: string;
+  payment_method: string;
+  customer_name: string;
+  customer_phone: string;
+  alt_phone: string | null;
+  governorate: string | null;
+  address: string;
+  notes: string | null;
+  subtotal_egp: number;
+  shipping_egp: number;
+  total_egp: number;
+  created_at: string;
+  order_items: OrderItemRow[];
+}
+
+function formatWhen(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("ar-EG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Africa/Cairo",
+  });
+}
+
+function whatsappLink(phone: string, reference: string): string {
+  const digits = phone.replace(/[^\d]/g, "");
+  const international = digits.startsWith("20") ? digits : `20${digits.replace(/^0+/, "")}`;
+  return `https://wa.me/${international}?text=${encodeURIComponent(
+    `بخصوص طلبك رقم ${reference} من Mobile Magic`,
+  )}`;
+}
+
+interface Props {
+  onChanged: () => void;
+}
+
+const OrdersPanel = ({ onChanged }: Props) => {
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    const { data, error } = await supabase
+      .from("orders")
+      .select(
+        "id,reference,status,payment_method,customer_name,customer_phone,alt_phone,governorate,address,notes,subtotal_egp,shipping_egp,total_egp,created_at,order_items(id,sku,name_snapshot,quantity,unit_price_egp)",
+      )
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (error) {
+      setLoadError(
+        error.code === "42501" || /permission|policy/i.test(error.message)
+          ? "الحساب ده مش مسموح له يشوف الطلبات."
+          : `تعذر تحميل الطلبات: ${error.message}`,
+      );
+      setOrders([]);
+    } else {
+      setOrders((data ?? []) as unknown as OrderRow[]);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadOrders();
+  }, [loadOrders]);
+
+  const changeStatus = async (order: OrderRow, status: string) => {
+    setUpdatingId(order.id);
+    const { error } = await supabase.from("orders").update({ status }).eq("id", order.id);
+    setUpdatingId(null);
+    if (error) {
+      toast.error(`تعذر تحديث حالة الطلب: ${error.message}`);
+      return;
+    }
+    setOrders((current) =>
+      current.map((row) => (row.id === order.id ? { ...row, status } : row)),
+    );
+    toast.success(`الطلب ${order.reference} بقى: ${STATUS_LABELS[status] ?? status}`);
+    onChanged();
+  };
+
+  const filtered = useMemo(
+    () => (statusFilter === "all" ? orders : orders.filter((o) => o.status === statusFilter)),
+    [orders, statusFilter],
+  );
+
+  const counts = useMemo(() => {
+    const base: Record<string, number> = { all: orders.length };
+    for (const order of orders) base[order.status] = (base[order.status] ?? 0) + 1;
+    return base;
+  }, [orders]);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { value: "all", label: "الكل" },
+            { value: "pending", label: "جديد" },
+            { value: "confirmed", label: "تم التأكيد" },
+            { value: "fulfilled", label: "تم التسليم" },
+            { value: "canceled", label: "ملغي" },
+          ].map((chip) => (
+            <button
+              key={chip.value}
+              type="button"
+              onClick={() => setStatusFilter(chip.value)}
+              className={`h-9 px-3.5 rounded-full text-xs font-extrabold border transition ${
+                statusFilter === chip.value
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-foreground border-border"
+              }`}
+            >
+              {chip.label} ({counts[chip.value] ?? 0})
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadOrders()}
+          disabled={loading}
+          className="inline-flex flex-shrink-0 items-center gap-1.5 h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
+        >
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          تحديث
+        </button>
+      </div>
+
+      {loadError && (
+        <div className="bg-destructive/10 border border-destructive/25 rounded-2xl p-4 text-sm font-bold text-destructive mb-4">
+          {loadError}
+        </div>
+      )}
+
+      {!loadError && !loading && filtered.length === 0 && (
+        <div className="bg-card border border-border rounded-2xl p-8 text-center">
+          <ShieldAlert size={28} className="mx-auto text-muted-foreground mb-3" />
+          <p className="text-sm font-bold text-foreground">مفيش طلبات هنا لسه</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            أي طلب يتأكد من صفحة الدفع هيظهر هنا فوراً.
+          </p>
+        </div>
+      )}
+
+      <div className="space-y-4">
+        {filtered.map((order) => {
+          const itemTotal = order.order_items.reduce(
+            (sum, item) => sum + item.quantity * Number(item.unit_price_egp),
+            0,
+          );
+          return (
+            <div key={order.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-sm font-black text-foreground tabular-price">
+                    {order.reference}
+                  </span>
+                  <span
+                    className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${
+                      STATUS_STYLES[order.status] ?? "bg-muted text-foreground border-border"
+                    }`}
+                  >
+                    {STATUS_LABELS[order.status] ?? order.status}
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground tabular-price">
+                  {formatWhen(order.created_at)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3 text-sm">
+                <div>
+                  <span className="text-xs text-muted-foreground block">العميل</span>
+                  <span className="font-bold text-foreground">{order.customer_name}</span>
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <a
+                      href={`tel:${order.customer_phone}`}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-primary tabular-price"
+                      dir="ltr"
+                    >
+                      <Phone size={12} /> {order.customer_phone}
+                    </a>
+                    <a
+                      href={whatsappLink(order.customer_phone, order.reference)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#1f9d55]"
+                    >
+                      <MessageCircle size={12} /> واتساب
+                    </a>
+                    {order.alt_phone && (
+                      <span className="text-xs text-muted-foreground tabular-price" dir="ltr">
+                        بديل: {order.alt_phone}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-xs text-muted-foreground block">العنوان</span>
+                  <span className="font-bold text-foreground">
+                    {order.governorate ? `${order.governorate} — ` : ""}
+                    {order.address}
+                  </span>
+                </div>
+                {order.notes && (
+                  <div className="sm:col-span-2 bg-muted/60 rounded-xl p-2.5">
+                    <span className="text-xs text-muted-foreground block">ملاحظات العميل</span>
+                    <span className="text-sm font-semibold text-foreground">{order.notes}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-border pt-3 space-y-1.5">
+                {order.order_items.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-foreground font-semibold">
+                      {item.name_snapshot}{" "}
+                      <span className="text-muted-foreground">× {item.quantity}</span>
+                      <span className="text-[11px] text-muted-foreground tabular-price" dir="ltr">
+                        {" "}
+                        {item.sku}
+                      </span>
+                    </span>
+                    <span className="font-bold text-foreground tabular-price flex-shrink-0">
+                      {formatPrice(item.quantity * Number(item.unit_price_egp))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-border mt-3 pt-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs text-muted-foreground tabular-price">
+                  مجموع المنتجات {formatPrice(itemTotal)} · الشحن{" "}
+                  {Number(order.shipping_egp) === 0 ? "مجاني" : formatPrice(Number(order.shipping_egp))}{" "}
+                  ·{" "}
+                  <span className="text-sm font-black text-primary">
+                    {formatPrice(Number(order.total_egp))}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <BadgeCheck size={16} className="text-muted-foreground" />
+                  <select
+                    value={order.status}
+                    onChange={(e) => void changeStatus(order, e.target.value)}
+                    disabled={updatingId === order.id}
+                    className="h-9 rounded-xl border border-border bg-background px-2 text-xs font-bold"
+                    aria-label={`حالة الطلب ${order.reference}`}
+                  >
+                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {orders.length > 0 && (
+        <p className="text-center text-xs text-muted-foreground mt-6 flex items-center justify-center gap-1.5">
+          <CheckCircle2 size={13} /> آخر 200 طلب
+        </p>
+      )}
+    </div>
+  );
+};
+
+export default OrdersPanel;
