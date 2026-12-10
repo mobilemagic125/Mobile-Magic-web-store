@@ -30,6 +30,7 @@ const STOP_WORDS = new Set([
   "مع", "فيه", "فيها", "قولي", "بتبيع", "بتبيعوا", "ازيك", "مرحبا", "سلام", "ازاي", "اكون", "يكون",
   "price", "prices", "how", "much", "do", "you", "have", "the", "for", "with", "and", "or", "is",
   "are", "want", "need", "in", "on", "me", "my", "your", "what",
+  "رخيص", "رخيصه", "غالي", "ارخص", "افضل", "احسن", "cheap", "cheapest", "best",
 ]);
 
 /** Arabic spelling varies (hamza, taa marbuta, yaa). Fold it before matching. */
@@ -75,6 +76,8 @@ const WORD_ALIASES: Record<string, string> = {
   "ريلمي": "realme", "هونر": "honor", "هواوي": "huawei", "نوكيا": "nokia", "انفينكس": "infinix",
   "تكنو": "tecno", "فيفو": "vivo", "موتورولا": "motorola", "بيسوس": "baseus", "ساوندكور": "soundcore",
   "ستارت": "start", "اونيمست": "onemust", "سيليبريت": "celebrat", "ريمكس": "remax",
+  "بلوتوث": "bluetooth", "لاسلكي": "wireless", "لاسلكيه": "wireless", "ايربود": "earbud",
+  "ايربودز": "earbuds", "تاتش": "touch",
 };
 
 /** Split what the customer typed into searchable words. */
@@ -131,7 +134,21 @@ async function searchProducts(term: string): Promise<ProductRow[]> {
     keywords.push(WORD_ALIASES[token] ?? token);
   }
 
-  let rows = await queryProducts(keywords, categorySlug);
+  // Search inside the section and across the whole catalog, so a model code the
+  // customer typed still finds its product even if it sits in another section.
+  const batches = await Promise.all([
+    queryProducts(keywords, categorySlug),
+    categorySlug && keywords.length > 0 ? queryProducts(keywords, null) : Promise.resolve([]),
+  ]);
+  const seen = new Set<string>();
+  let rows: ProductRow[] = [];
+  for (const batch of batches) {
+    for (const row of batch) {
+      if (seen.has(row.sku)) continue;
+      seen.add(row.sku);
+      rows.push(row);
+    }
+  }
   // Nothing matched the words but the section is known: show that section instead.
   if (rows.length === 0 && keywords.length > 0 && categorySlug) {
     rows = await queryProducts([], categorySlug);
