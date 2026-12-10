@@ -8,19 +8,20 @@ import {
   Heart,
   RotateCcw,
   ArrowUpDown,
+  Loader2,
 } from "lucide-react";
-import { products, categories } from "@/data/products";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { categoryName, SORT_OPTIONS } from "@/lib/catalog";
 import {
-  filterAndSortProducts,
-  getAllBrands,
-  getCategoryCounts,
-  getCategoryName,
-  SORT_OPTIONS,
-  type SortOption,
-} from "@/lib/catalog";
+  useBrandFacets,
+  useCategories,
+  useCategoryCounts,
+  useProducts,
+} from "@/hooks/useCatalog";
+import type { ProductQuery, ProductSort } from "@/types/catalog";
 import ProductCard from "@/components/ProductCard";
 import SEO from "@/components/SEO";
+import { CatalogErrorPanel, ProductGridSkeleton } from "@/components/CatalogStates";
 import {
   Sheet,
   SheetContent,
@@ -29,8 +30,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 
-const allBrands = getAllBrands();
-const categoryCounts = getCategoryCounts();
+const PAGE_SIZE = 24;
 
 const PRICE_PRESETS = [
   { label: "أقل من 150 ج.م", min: null, max: 150 },
@@ -39,25 +39,25 @@ const PRICE_PRESETS = [
   { label: "أكثر من 800 ج.م", min: 800, max: null },
 ];
 
+const SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
+
 const Shop = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { wishlistIds } = useWishlist();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const { data: categories = [] } = useCategories();
+  const categorySlugs = useMemo(() => categories.map((category) => category.id), [categories]);
+  const { data: categoryCounts } = useCategoryCounts(categorySlugs);
+  const { data: brandFacets } = useBrandFacets();
 
   const activeCategory = searchParams.get("category") || "all";
   const searchQuery = searchParams.get("q") || "";
   const dealsOnly =
     searchParams.get("deals") === "true" || searchParams.get("flash") === "true";
   const wishlistOnly = searchParams.get("wishlist") === "true";
-  const sortBy = (searchParams.get("sort") as SortOption) || "featured";
-  const selectedBrands = useMemo(
-    () =>
-      (searchParams.get("brand") || "")
-        .split(",")
-        .map((b) => b.trim())
-        .filter(Boolean),
-    [searchParams],
-  );
+  const sortParam = searchParams.get("sort") ?? "featured";
+  const sortBy: ProductSort = SORT_VALUES.has(sortParam) ? (sortParam as ProductSort) : "featured";
 
   const minPriceParam = searchParams.get("minPrice");
   const maxPriceParam = searchParams.get("maxPrice");
@@ -79,46 +79,44 @@ const Shop = () => {
     setSearchParams(next, { replace: true });
   };
 
-  const toggleBrand = (brand: string) => {
-    const next = selectedBrands.includes(brand)
-      ? selectedBrands.filter((b) => b !== brand)
-      : [...selectedBrands, brand];
-    updateParams({ brand: next.length > 0 ? next.join(",") : null });
-  };
-
   const resetAllFilters = () => {
     setSearchParams(new URLSearchParams(), { replace: true });
   };
 
-  const filtered = useMemo(
-    () =>
-      filterAndSortProducts(products, {
-        category: activeCategory,
-        brands: selectedBrands,
-        searchQuery,
-        dealsOnly,
-        minPrice,
-        maxPrice,
-        wishlistOnly,
-        wishlistIds,
-        sortBy,
-      }),
-    [
-      activeCategory,
-      selectedBrands,
-      searchQuery,
+  const query: ProductQuery = useMemo(
+    () => ({
+      category: activeCategory === "all" ? null : activeCategory,
+      search: searchQuery,
       dealsOnly,
       minPrice,
       maxPrice,
-      wishlistOnly,
-      wishlistIds,
-      sortBy,
-    ],
+      skus: wishlistOnly ? wishlistIds : undefined,
+      sort: sortBy,
+      page: 0,
+      pageSize: PAGE_SIZE,
+    }),
+    [activeCategory, searchQuery, dealsOnly, minPrice, maxPrice, wishlistOnly, wishlistIds, sortBy],
   );
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useProducts(query);
+
+  const products = useMemo(
+    () => data?.pages.flatMap((page) => page.items) ?? [],
+    [data],
+  );
+  const total = data?.pages[0]?.total ?? null;
 
   const activeFilterCount =
     (activeCategory !== "all" ? 1 : 0) +
-    selectedBrands.length +
     (dealsOnly ? 1 : 0) +
     (wishlistOnly ? 1 : 0) +
     (minPrice !== null || maxPrice !== null ? 1 : 0) +
@@ -129,11 +127,11 @@ const Shop = () => {
     : dealsOnly
       ? "عروض وخصومات اليوم"
       : activeCategory !== "all"
-        ? getCategoryName(activeCategory)
+        ? categoryName(categories, activeCategory)
         : "جميع المنتجات";
 
   const seoTitle = `${pageHeading} | Mobile Magic`;
-  const seoDescription = `تصفح ${filtered.length} منتج من إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام.`;
+  const seoDescription = `تصفح منتجات إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام.`;
 
   const renderFilterControls = () => (
     <div className="space-y-6">
@@ -150,7 +148,7 @@ const Shop = () => {
         >
           <span className="flex items-center gap-2">
             <Flame size={16} />
-            عروض اليوم (خصم 25%+)
+            عروض اليوم (لها سعر قبل الخصم)
           </span>
           <span className="text-xs">{dealsOnly ? "مفعّل" : ""}</span>
         </button>
@@ -186,7 +184,9 @@ const Shop = () => {
             }`}
           >
             <span>كل المنتجات</span>
-            <span className="text-xs opacity-80 tabular-price">{products.length}</span>
+            <span className="text-xs opacity-80 tabular-price">
+              {typeof total === "number" ? total : ""}
+            </span>
           </button>
           {categories.map((cat) => {
             const active = activeCategory === cat.id;
@@ -203,7 +203,7 @@ const Shop = () => {
               >
                 <span>{cat.name}</span>
                 <span className="text-xs opacity-80 tabular-price">
-                  {categoryCounts[cat.id] ?? 0}
+                  {categoryCounts ? (categoryCounts[cat.id] ?? 0) : ""}
                 </span>
               </button>
             );
@@ -262,35 +262,26 @@ const Shop = () => {
       </div>
 
       {/* All Brands */}
-      <div className="border-t border-border pt-5">
-        <h3 className="font-extrabold text-sm text-foreground mb-3">
-          الماركة ({allBrands.length})
-        </h3>
-        <div className="space-y-1.5 max-h-60 overflow-y-auto pl-1">
-          {allBrands.map((brand) => {
-            const checked = selectedBrands.includes(brand.name);
-            return (
-              <label
+      {brandFacets && brandFacets.length > 0 && (
+        <div className="border-t border-border pt-5">
+          <h3 className="font-extrabold text-sm text-foreground mb-3">
+            الماركة ({brandFacets.length})
+          </h3>
+          <div className="space-y-1.5 max-h-60 overflow-y-auto pl-1">
+            {brandFacets.map((brand) => (
+              <button
                 key={brand.name}
-                className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-muted cursor-pointer text-sm transition"
+                type="button"
+                onClick={() => updateParams({ q: brand.name })}
+                className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-muted text-sm transition text-right"
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <input
-                    type="checkbox"
-                    className="accent-primary w-4 h-4 rounded"
-                    checked={checked}
-                    onChange={() => toggleBrand(brand.name)}
-                  />
-                  <span className={checked ? "font-bold text-foreground" : "text-muted-foreground"}>
-                    {brand.name}
-                  </span>
-                </span>
+                <span className="text-muted-foreground truncate">{brand.name}</span>
                 <span className="text-xs text-muted-foreground tabular-price">{brand.count}</span>
-              </label>
-            );
-          })}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {activeFilterCount > 0 && (
         <button
@@ -321,8 +312,22 @@ const Shop = () => {
                 {pageHeading}
               </h1>
               <p className="text-white/70 text-sm mt-1.5">
-                عرض <span className="font-bold text-white tabular-price">{filtered.length}</span>{" "}
-                منتج من أصل {products.length} منتج أصلي متاح في المتجر
+                {isLoading ? (
+                  "جاري تحميل المنتجات..."
+                ) : (
+                  <>
+                    عرض{" "}
+                    <span className="font-bold text-white tabular-price">{products.length}</span>{" "}
+                    {typeof total === "number" ? (
+                      <>
+                        من أصل{" "}
+                        <span className="font-bold text-white tabular-price">{total}</span> منتج
+                      </>
+                    ) : (
+                      "منتج"
+                    )}
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -432,7 +437,7 @@ const Shop = () => {
                       : "bg-background border border-border text-muted-foreground hover:border-primary"
                   }`}
                 >
-                  الكل ({products.length})
+                  الكل
                 </button>
                 {categories.map((cat) => (
                   <button
@@ -460,7 +465,7 @@ const Shop = () => {
                     onClick={() => updateParams({ category: null })}
                     className="inline-flex items-center gap-1.5 text-xs font-bold bg-primary/10 text-primary px-3 py-1.5 rounded-full hover:bg-primary/20 transition"
                   >
-                    <span>القسم: {getCategoryName(activeCategory)}</span>
+                    <span>القسم: {categoryName(categories, activeCategory)}</span>
                     <X size={13} />
                   </button>
                 )}
@@ -484,17 +489,6 @@ const Shop = () => {
                     <X size={13} />
                   </button>
                 )}
-                {selectedBrands.map((brand) => (
-                  <button
-                    key={brand}
-                    type="button"
-                    onClick={() => toggleBrand(brand)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold bg-card border border-border text-foreground px-3 py-1.5 rounded-full hover:border-destructive hover:text-destructive transition"
-                  >
-                    <span>{brand}</span>
-                    <X size={13} />
-                  </button>
-                ))}
                 {(minPrice !== null || maxPrice !== null) && (
                   <button
                     type="button"
@@ -528,12 +522,50 @@ const Shop = () => {
             )}
 
             {/* Products Grid */}
-            {filtered.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5">
-                {filtered.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
+            {isLoading ? (
+              <ProductGridSkeleton count={8} />
+            ) : isError ? (
+              <CatalogErrorPanel
+                message={error instanceof Error ? error.message : "حدث خطأ غير متوقع."}
+                onRetry={() => refetch()}
+              />
+            ) : products.length > 0 ? (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5">
+                  {products.map((product) => (
+                    <ProductCard key={product.sku} product={product} />
+                  ))}
+                </div>
+
+                <div className="mt-8 flex flex-col items-center gap-3">
+                  {hasNextPage ? (
+                    <button
+                      type="button"
+                      onClick={() => fetchNextPage()}
+                      disabled={isFetchingNextPage}
+                      className="inline-flex items-center gap-2 min-h-[48px] px-8 rounded-xl bg-primary hover:bg-primary-dark text-primary-foreground font-bold transition disabled:opacity-60"
+                    >
+                      {isFetchingNextPage ? (
+                        <>
+                          <Loader2 size={17} className="animate-spin" />
+                          <span>جاري التحميل...</span>
+                        </>
+                      ) : (
+                        <span>
+                          عرض المزيد
+                          {typeof total === "number"
+                            ? ` (${Math.max(0, total - products.length)} متبقي)`
+                            : ""}
+                        </span>
+                      )}
+                    </button>
+                  ) : (
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      وصلت لآخر المنتجات في هذه النتائج
+                    </span>
+                  )}
+                </div>
+              </>
             ) : (
               <div className="bg-card border border-border rounded-2xl py-16 px-6 text-center shadow-soft">
                 <div className="w-16 h-16 rounded-2xl bg-muted mx-auto flex items-center justify-center text-muted-foreground mb-4">
@@ -580,7 +612,7 @@ const Shop = () => {
               onClick={() => setMobileFiltersOpen(false)}
               className="w-full min-h-[46px] rounded-xl bg-primary hover:bg-primary-dark text-primary-foreground font-bold text-sm transition"
             >
-              عرض النتائج ({filtered.length} منتج)
+              عرض النتائج{typeof total === "number" ? ` (${total} منتج)` : ""}
             </button>
           </div>
         </SheetContent>

@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { Truck, ShieldCheck, Banknote, MessageCircle, MapPin } from "lucide-react";
-import { categories } from "@/data/products";
+import { useCategories } from "@/hooks/useCatalog";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
 import logo from "@/assets/logo.webp";
 
 const Footer = () => {
+  const { data: categories = [] } = useCategories();
+
   return (
     <footer className="surface-dark text-surface-dark-foreground mt-auto border-t border-white/10 pb-24 md:pb-8">
       {/* Main Footer Grid */}

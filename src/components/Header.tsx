@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ShoppingBag,
@@ -15,13 +15,8 @@ import {
 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { categories, products } from "@/data/products";
-import {
-  filterAndSortProducts,
-  formatPrice,
-  STORE_CONFIG,
-  buildWhatsAppUrl,
-} from "@/lib/catalog";
+import { formatPrice, STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
+import { useCategories, useProductCount, useSearchSuggestions } from "@/hooks/useCatalog";
 import {
   Sheet,
   SheetContent,
@@ -42,13 +37,18 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const suggestions = useMemo(() => {
-    if (!query.trim()) return [];
-    return filterAndSortProducts(products, { searchQuery: query, sortBy: "best-selling" }).slice(
-      0,
-      5,
-    );
+  const { data: categories = [] } = useCategories();
+  const { data: productCount } = useProductCount();
+
+  // Debounce the live search so a keystroke does not hit the database.
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), 250);
+    return () => clearTimeout(timer);
   }, [query]);
+
+  const { data: suggestionData, isFetching: suggestionsLoading } = useSearchSuggestions(debouncedQuery);
+  const suggestions = suggestionData ?? [];
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -232,7 +232,9 @@ const Header = () => {
                     </>
                   ) : (
                     <div className="p-6 text-center text-sm text-muted-foreground">
-                      لا توجد نتائج مطابقة لـ "{query}". جرب البحث باسم الماركة أو نوع الموبايل.
+                      {suggestionsLoading
+                        ? "جاري البحث..."
+                        : `لا توجد نتائج مطابقة لـ "${query}". جرب البحث باسم الماركة أو نوع الموبايل.`}
                     </div>
                   )}
                 </div>
@@ -393,7 +395,7 @@ const Header = () => {
                 to="/shop"
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-foreground hover:bg-muted transition"
               >
-                <span>جميع المنتجات ({products.length})</span>
+                <span>جميع المنتجات ({productCount ?? 0})</span>
                 <ArrowLeft size={16} className="text-muted-foreground" />
               </Link>
               <Link

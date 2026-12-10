@@ -1,0 +1,29 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# build output
+dist
+dist-ssr
+*.local
+
+# environment: never commit real keys
+.env
+.env.*
+!.env.example
+
+# generated
+public/sitemap.xml
+
+# editor / OS
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+
+# logs
+*.log
+npm-debug.log*
+
+# typescript build info
+*.tsbuildinfo

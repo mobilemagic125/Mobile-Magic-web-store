@@ -1,56 +1,70 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Zap, Headphones, Shield, MessageCircle, Award } from "lucide-react";
-import { products } from "@/data/products";
+import { ArrowLeft, Zap, Headphones, Shield, MessageCircle, BadgePercent } from "lucide-react";
 import {
-  getBestSellers,
-  getTopDeals,
-  getAllBrands,
-  formatPrice,
   buildWhatsAppUrl,
+  formatPrice,
 } from "@/lib/catalog";
+import { useBrandFacets, useCategoryMinPrices, useTopDeals } from "@/hooks/useCatalog";
 import ProductCard from "@/components/ProductCard";
 import powerbankImg from "@/assets/products/powerbank-lito.png";
 import earbudsImg from "@/assets/products/earbuds.png";
 import clearCaseImg from "@/assets/products/clear-case.png";
 
-const topDealIds = getTopDeals(4).map((p) => p.id);
-const bestSellers = getBestSellers(8, topDealIds);
-const allBrands = getAllBrands();
-
-const minPriceByCategories = (cats: string[]) =>
-  Math.min(...products.filter((p) => cats.includes(p.category)).map((p) => p.price));
-
-const collections = [
-  {
-    title: "الشحن السريع والطاقة",
-    subtitle: "باور بانك وشواحن GaN وكابلات أصلية تشحن موبايلك بأمان",
-    badge: `تبدأ من ${formatPrice(minPriceByCategories(["chargers", "powerbanks", "cables"]))}`,
-    to: "/shop?category=powerbanks",
-    image: powerbankImg,
-    icon: Zap,
-    accent: "from-blue-600/10 to-cyan-500/10 border-blue-200/70",
-  },
-  {
-    title: "عالم الصوتيات والسماعات",
-    subtitle: "سماعات بلوتوث لاسلكية وعزل ضوضاء وهاند فري لصوت نقي",
-    badge: `تبدأ من ${formatPrice(minPriceByCategories(["earbuds", "handsfree"]))}`,
-    to: "/shop?category=earbuds",
-    image: earbudsImg,
-    icon: Headphones,
-    accent: "from-indigo-600/10 to-sky-500/10 border-indigo-200/70",
-  },
-  {
-    title: "حماية كاملة لموبايلك",
-    subtitle: "جرابات MagSafe و 3D كاندي واسكرينات زجاج مقوى 9H",
-    badge: `تبدأ من ${formatPrice(minPriceByCategories(["cases", "screens"]))}`,
-    to: "/shop?category=cases",
-    image: clearCaseImg,
-    icon: Shield,
-    accent: "from-cyan-600/10 to-emerald-500/10 border-cyan-200/70",
-  },
-];
+const COLLECTION_SLUGS = {
+  power: ["chargers", "powerbanks", "cables"],
+  audio: ["earbuds", "handsfree"],
+  protection: ["cases", "screens"],
+};
 
 const FeaturedCollections = () => {
+  const { data: minPrices } = useCategoryMinPrices([
+    ...COLLECTION_SLUGS.power,
+    ...COLLECTION_SLUGS.audio,
+    ...COLLECTION_SLUGS.protection,
+  ]);
+  const { data: brands = [] } = useBrandFacets();
+  const { data: deals = [] } = useTopDeals(12);
+
+  const startingFrom = (slugs: string[]) => {
+    const prices = slugs
+      .map((slug) => minPrices?.[slug])
+      .filter((price): price is number => typeof price === "number" && price > 0);
+    return prices.length > 0 ? Math.min(...prices) : null;
+  };
+
+  const collections = [
+    {
+      title: "الشحن السريع والطاقة",
+      subtitle: "باور بانك وشواحن GaN وكابلات أصلية تشحن موبايلك بأمان",
+      price: startingFrom(COLLECTION_SLUGS.power),
+      to: "/shop?category=powerbanks",
+      image: powerbankImg,
+      icon: Zap,
+      accent: "from-blue-600/10 to-cyan-500/10 border-blue-200/70",
+    },
+    {
+      title: "عالم الصوتيات والسماعات",
+      subtitle: "سماعات بلوتوث لاسلكية وعزل ضوضاء وهاند فري لصوت نقي",
+      price: startingFrom(COLLECTION_SLUGS.audio),
+      to: "/shop?category=earbuds",
+      image: earbudsImg,
+      icon: Headphones,
+      accent: "from-indigo-600/10 to-sky-500/10 border-indigo-200/70",
+    },
+    {
+      title: "حماية كاملة لموبايلك",
+      subtitle: "جرابات MagSafe و 3D كاندي واسكرينات زجاج مقوى 9H",
+      price: startingFrom(COLLECTION_SLUGS.protection),
+      to: "/shop?category=cases",
+      image: clearCaseImg,
+      icon: Shield,
+      accent: "from-cyan-600/10 to-emerald-500/10 border-emerald-200/70",
+    },
+  ];
+
+  // The first four deals are already shown in the flash sale strip above.
+  const moreDeals = deals.slice(4, 12);
+
   return (
     <>
       {/* Curated Collections Spotlight */}
@@ -72,10 +86,12 @@ const FeaturedCollections = () => {
               className={`group relative rounded-2xl border bg-gradient-to-br ${col.accent} bg-card p-6 flex items-center justify-between gap-4 overflow-hidden shadow-soft hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300`}
             >
               <div className="flex-1 min-w-0 z-10">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-primary bg-white/90 border border-primary/15 px-2.5 py-1 rounded-full mb-3 tabular-price">
-                  <col.icon size={13} />
-                  {col.badge}
-                </span>
+                {col.price !== null && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-primary bg-white/90 border border-primary/15 px-2.5 py-1 rounded-full mb-3 tabular-price">
+                    <col.icon size={13} />
+                    تبدأ من {formatPrice(col.price)}
+                  </span>
+                )}
                 <h3 className="text-lg sm:text-xl font-black text-foreground group-hover:text-primary transition leading-snug">
                   {col.title}
                 </h3>
@@ -104,60 +120,64 @@ const FeaturedCollections = () => {
         </div>
       </section>
 
-      {/* Best Sellers (Zero Duplicates with Top Deals) */}
-      <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
-        <div className="flex items-end justify-between gap-4 mb-7">
-          <div>
-            <span className="text-xs font-extrabold text-primary uppercase tracking-wider inline-flex items-center gap-1">
-              <Award size={14} /> اختيار العملاء
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-foreground mt-1">
-              الأكثر مبيعاً
-            </h2>
+      {/* More deals, distinct from the flash sale strip */}
+      {moreDeals.length > 0 && (
+        <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
+          <div className="flex items-end justify-between gap-4 mb-7">
+            <div>
+              <span className="text-xs font-extrabold text-primary uppercase tracking-wider inline-flex items-center gap-1">
+                <BadgePercent size={14} /> عروض إضافية
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-foreground mt-1">
+                منتجات عليها خصم حالياً
+              </h2>
+            </div>
+            <Link
+              to="/shop?deals=true"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:text-primary-dark transition flex-shrink-0"
+            >
+              <span>عرض الكل</span>
+              <ArrowLeft size={16} />
+            </Link>
           </div>
-          <Link
-            to="/shop?sort=best-selling"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:text-primary-dark transition flex-shrink-0"
-          >
-            <span>عرض الكل</span>
-            <ArrowLeft size={16} />
-          </Link>
-        </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-          {bestSellers.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* Brands Showcase Strip */}
-      <section className="py-10 bg-card border-y border-border/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-6">
-            <h2 className="text-xl sm:text-2xl font-black text-foreground">
-              تسوق حسب الماركة الأصلية
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              نختار لك أشهر العلامات التجارية الموثوقة بضمان حقيقي
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
-            {allBrands.map((brand) => (
-              <Link
-                key={brand.name}
-                to={`/shop?brand=${encodeURIComponent(brand.name)}`}
-                className="px-4 py-2.5 rounded-xl bg-background border border-border hover:border-primary hover:bg-primary/5 hover:text-primary transition text-sm font-extrabold text-foreground inline-flex items-center gap-2"
-              >
-                <span>{brand.name}</span>
-                <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md tabular-price">
-                  {brand.count}
-                </span>
-              </Link>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            {moreDeals.map((product) => (
+              <ProductCard key={product.sku} product={product} />
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {/* Brands Showcase Strip */}
+      {brands.length > 0 && (
+        <section className="py-10 bg-card border-y border-border/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center mb-6">
+              <h2 className="text-xl sm:text-2xl font-black text-foreground">
+                تسوق حسب الماركة الأصلية
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                نختار لك أشهر العلامات التجارية الموثوقة بضمان حقيقي
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
+              {brands.map((brand) => (
+                <Link
+                  key={brand.name}
+                  to={`/shop?q=${encodeURIComponent(brand.name)}`}
+                  className="px-4 py-2.5 rounded-xl bg-background border border-border hover:border-primary hover:bg-primary/5 hover:text-primary transition text-sm font-extrabold text-foreground inline-flex items-center gap-2"
+                >
+                  <span>{brand.name}</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md tabular-price">
+                    {brand.count}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* WhatsApp Concierge & Conversion Strip */}
       <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

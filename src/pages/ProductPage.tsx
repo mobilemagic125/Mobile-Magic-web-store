@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
-  Star,
   Check,
   Truck,
   ShieldCheck,
@@ -17,22 +16,23 @@ import {
   X,
   ArrowLeft,
   PackageCheck,
+  AlertTriangle,
 } from "lucide-react";
-import { products } from "@/data/products";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import {
-  getCategoryName,
-  getProductVariants,
-  getRelatedProducts,
-  getProductSpecs,
+  categoryName,
   formatPrice,
   buildWhatsAppUrl,
-  STORE_CONFIG,
+  getProductSpecs,
   getSiteUrl,
+  isPurchasable,
+  STORE_CONFIG,
 } from "@/lib/catalog";
+import { useCategories, useProduct, useRelatedProducts } from "@/hooks/useCatalog";
 import ProductCard from "@/components/ProductCard";
 import SEO from "@/components/SEO";
+import { ProductGridSkeleton } from "@/components/CatalogStates";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
@@ -41,20 +41,59 @@ const ProductPage = () => {
   const navigate = useNavigate();
   const { addToCart, openCart } = useCart();
   const { isWishlisted, toggleWishlist } = useWishlist();
+  const { data: categories = [] } = useCategories();
+  const { data: product, isLoading, isError, error } = useProduct(id);
+  const { data: relatedProducts = [] } = useRelatedProducts(product);
 
-  const product = products.find((p) => p.id === id);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
 
-  // Reset local state cleanly when switching between product variants or related products
+  // Reset local state cleanly when switching between products
   useEffect(() => {
     setQuantity(1);
-    setSelectedImage(0);
     setAdded(false);
     setZoomOpen(false);
   }, [id]);
+
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div className="h-6 w-48 rounded bg-muted animate-pulse mb-6" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-6 aspect-square rounded-3xl bg-muted/70 animate-pulse" />
+          <div className="lg:col-span-6 space-y-4">
+            <div className="h-5 w-24 rounded bg-muted animate-pulse" />
+            <div className="h-9 w-3/4 rounded bg-muted animate-pulse" />
+            <div className="h-24 rounded-2xl bg-muted/70 animate-pulse" />
+            <div className="h-14 rounded-xl bg-muted/70 animate-pulse" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="max-w-lg mx-auto text-center py-24 px-4">
+        <SEO title="تعذر تحميل المنتج | Mobile Magic" description="حدث خطأ أثناء تحميل بيانات المنتج." />
+        <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive mx-auto flex items-center justify-center mb-5">
+          <AlertTriangle size={28} />
+        </div>
+        <h1 className="text-2xl font-black text-foreground mb-2">تعذر تحميل المنتج</h1>
+        <p className="text-sm text-muted-foreground mb-6">
+          {error instanceof Error ? error.message : "حاول تحديث الصفحة بعد قليل."}
+        </p>
+        <Link
+          to="/shop"
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-primary-foreground font-bold px-7 py-3 rounded-xl shadow-float transition"
+        >
+          <span>العودة إلى المتجر</span>
+          <ArrowLeft size={16} />
+        </Link>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -78,24 +117,19 @@ const ProductPage = () => {
     );
   }
 
-  const allImages =
-    product.images && product.images.length > 0 ? product.images : [product.image];
   const saved = Math.max(0, product.originalPrice - product.price);
+  const priceMissing = product.price <= 0;
+  const purchasable = isPurchasable(product);
   const maxStock = Math.max(1, product.stock);
-  const outOfStock = product.stock <= 0;
-  const lowStock = product.stock > 0 && product.stock <= 5;
-  const wishlisted = isWishlisted(product.id);
-  const variantGroup = getProductVariants(product);
-  const relatedProducts = getRelatedProducts(product, 4);
-  const specs = getProductSpecs(product);
-  const categoryName = getCategoryName(product.category);
+  const outOfStock = !priceMissing && product.stock <= 0;
+  const lowStock = purchasable && product.stock <= 5;
+  const wishlisted = isWishlisted(product.sku);
+  const specs = getProductSpecs(product, categoryName(categories, product.category));
+  const productUrl = `${getSiteUrl()}/product/${encodeURIComponent(product.sku)}`;
   const qualifiesFreeShipping = product.price * quantity >= STORE_CONFIG.freeShippingThreshold;
 
-  const fullStars = Math.floor(product.rating);
-  const hasHalfStar = product.rating - fullStars >= 0.4;
-
   const handleAddToCart = () => {
-    if (outOfStock) return;
+    if (!purchasable) return;
     const ok = addToCart(product, quantity);
     if (!ok) {
       toast.info(`وصلت للحد الأقصى المتوفر في المخزن (${product.stock} قطعة)`);
@@ -113,13 +147,13 @@ const ProductPage = () => {
   };
 
   const handleBuyNow = () => {
-    if (outOfStock) return;
+    if (!purchasable) return;
     addToCart(product, quantity);
     navigate("/checkout");
   };
 
   const handleWishlist = () => {
-    const nowAdded = toggleWishlist(product.id);
+    const nowAdded = toggleWishlist(product);
     toast.success(nowAdded ? "تم حفظ المنتج في المفضلة" : "تمت الإزالة من المفضلة");
   };
 
@@ -147,24 +181,18 @@ const ProductPage = () => {
       "@context": "https://schema.org",
       "@type": "Product",
       name: product.name,
-      description: product.description,
-      brand: { "@type": "Brand", name: product.brand },
-      sku: product.id,
+      ...(product.description ? { description: product.description } : {}),
+      ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+      sku: product.sku,
+      ...(product.image && product.image !== "/placeholder.svg" ? { image: [product.image] } : {}),
       offers: {
         "@type": "Offer",
-        ...(siteUrl ? { url: `${siteUrl}/product/${product.id}` } : {}),
+        ...(siteUrl ? { url: productUrl } : {}),
         priceCurrency: "EGP",
         price: product.price,
         availability:
-          product.stock > 0
-            ? "https://schema.org/InStock"
-            : "https://schema.org/OutOfStock",
+          product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         itemCondition: "https://schema.org/NewCondition",
-      },
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: product.rating.toFixed(1),
-        reviewCount: product.reviewCount,
       },
     },
     ...(siteUrl
@@ -178,14 +206,14 @@ const ProductPage = () => {
               {
                 "@type": "ListItem",
                 position: 3,
-                name: categoryName,
-                item: `${siteUrl}/shop?category=${product.category}`,
+                name: categoryName(categories, product.category),
+                item: `${siteUrl}/shop?category=${encodeURIComponent(product.category)}`,
               },
               {
                 "@type": "ListItem",
                 position: 4,
                 name: product.name,
-                item: `${siteUrl}/product/${product.id}`,
+                item: productUrl,
               },
             ],
           },
@@ -194,15 +222,17 @@ const ProductPage = () => {
   ];
 
   const whatsappProductUrl = buildWhatsAppUrl(
-    `أهلاً Mobile Magic، عندي استفسار بخصوص المنتج:\n${product.name}\nالسعر: ${formatPrice(product.price)}`,
+    `أهلاً Mobile Magic، عندي استفسار بخصوص المنتج:\n${product.name}\nكود المنتج: ${product.sku}\nالسعر: ${formatPrice(product.price)}`,
   );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-36 md:pb-14">
       <SEO
         title={`${product.name} | Mobile Magic`}
-        description={`${product.description} السعر ${product.price} ج.م مع ضمان استبدال حقيقي والدفع عند الاستلام في مصر.`}
-        canonicalPath={`/product/${product.id}`}
+        description={`${product.name}${product.brand ? ` من ${product.brand}` : ""} بسعر ${formatPrice(
+          product.price,
+        )} مع ضمان استبدال حقيقي والدفع عند الاستلام في مصر.`}
+        canonicalPath={`/product/${encodeURIComponent(product.sku)}`}
         ogType="product"
         structuredData={structuredData}
       />
@@ -219,13 +249,17 @@ const ProductPage = () => {
         <Link to="/shop" className="hover:text-primary transition">
           المتجر
         </Link>
-        <span aria-hidden="true">/</span>
-        <Link
-          to={`/shop?category=${product.category}`}
-          className="hover:text-primary transition"
-        >
-          {categoryName}
-        </Link>
+        {product.category && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link
+              to={`/shop?category=${encodeURIComponent(product.category)}`}
+              className="hover:text-primary transition"
+            >
+              {categoryName(categories, product.category)}
+            </Link>
+          </>
+        )}
         <span aria-hidden="true">/</span>
         <span className="font-bold text-foreground truncate max-w-[220px] sm:max-w-md">
           {product.name}
@@ -234,7 +268,7 @@ const ProductPage = () => {
 
       {/* Main Product Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-        {/* Studio Image Gallery */}
+        {/* Studio Image */}
         <div className="lg:col-span-6 lg:sticky lg:top-32">
           <div className="bg-white border border-border rounded-3xl p-6 sm:p-10 aspect-square flex items-center justify-center relative shadow-soft overflow-hidden group">
             {product.discount > 0 && (
@@ -274,7 +308,7 @@ const ProductPage = () => {
               className="w-full h-full flex items-center justify-center cursor-zoom-in"
             >
               <img
-                src={allImages[selectedImage]}
+                src={product.image}
                 alt={product.name}
                 width={540}
                 height={540}
@@ -292,66 +326,25 @@ const ProductPage = () => {
               <span>تكبير</span>
             </button>
           </div>
-
-          {allImages.length > 1 && (
-            <div className="flex gap-3 overflow-x-auto hide-scrollbar mt-4">
-              {allImages.map((img, idx) => (
-                <button
-                  type="button"
-                  key={idx}
-                  onClick={() => setSelectedImage(idx)}
-                  aria-label={`عرض الصورة ${idx + 1}`}
-                  className={`w-20 h-20 rounded-xl p-2 bg-white flex-shrink-0 transition ${
-                    selectedImage === idx
-                      ? "border-2 border-primary shadow-sm"
-                      : "border border-border hover:border-primary/50 opacity-75"
-                  }`}
-                >
-                  <img src={img} className="w-full h-full object-contain" alt="" />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Product Details Column */}
         <div className="lg:col-span-6 space-y-5">
-          {/* Brand + Rating */}
+          {/* Brand + code */}
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <Link
-              to={`/shop?brand=${encodeURIComponent(product.brand)}`}
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/15 transition"
-            >
-              {product.brand}
-            </Link>
-
-            <div className="flex items-center gap-2 text-sm">
-              <div className="flex items-center gap-0.5 text-warning" aria-hidden="true">
-                {Array.from({ length: 5 }).map((_, i) => {
-                  const filled = i < fullStars;
-                  const half = i === fullStars && hasHalfStar;
-                  return (
-                    <Star
-                      key={i}
-                      size={15}
-                      className={
-                        filled
-                          ? "fill-warning text-warning"
-                          : half
-                            ? "fill-warning/50 text-warning"
-                            : "text-border"
-                      }
-                    />
-                  );
-                })}
-              </div>
-              <span className="font-bold text-foreground tabular-price">
-                {product.rating.toFixed(1)}
-              </span>
-              <span className="text-xs text-muted-foreground tabular-price">
-                ({product.reviewCount} تقييم • تم بيع +{product.sold})
-              </span>
-            </div>
+            {product.brand ? (
+              <Link
+                to={`/shop?q=${encodeURIComponent(product.brand)}`}
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/15 transition"
+              >
+                {product.brand}
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="text-xs font-semibold text-muted-foreground tabular-price" dir="ltr">
+              {product.sku}
+            </span>
           </div>
 
           {/* Product Name */}
@@ -361,21 +354,27 @@ const ProductPage = () => {
 
           {/* Price Block */}
           <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-soft">
-            <div className="flex items-baseline gap-3 flex-wrap">
-              <div className="font-black text-3xl sm:text-4xl text-primary tabular-price">
-                {formatPrice(product.price)}
+            {priceMissing ? (
+              <div className="text-lg font-extrabold text-muted-foreground">
+                السعر قيد التحديث — المنتج غير متاح للطلب حالياً
               </div>
-              {product.originalPrice > product.price && (
-                <div className="text-base sm:text-lg text-muted-foreground line-through tabular-price">
-                  {formatPrice(product.originalPrice)}
+            ) : (
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <div className="font-black text-3xl sm:text-4xl text-primary tabular-price">
+                  {formatPrice(product.price)}
                 </div>
-              )}
-              {saved > 0 && (
-                <span className="text-xs sm:text-sm font-extrabold text-success bg-success/10 px-2.5 py-1 rounded-lg tabular-price">
-                  وفر {formatPrice(saved)}
-                </span>
-              )}
-            </div>
+                {product.originalPrice > product.price && (
+                  <div className="text-base sm:text-lg text-muted-foreground line-through tabular-price">
+                    {formatPrice(product.originalPrice)}
+                  </div>
+                )}
+                {saved > 0 && (
+                  <span className="text-xs sm:text-sm font-extrabold text-success bg-success/10 px-2.5 py-1 rounded-lg tabular-price">
+                    وفر {formatPrice(saved)}
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Stock & Shipping Pill */}
             <div className="mt-3 pt-3 border-t border-border/70 flex flex-wrap items-center gap-3 text-xs font-bold">
@@ -404,46 +403,22 @@ const ProductPage = () => {
             </div>
           </div>
 
-          {/* Variant / Model Switcher (100% Real Sibling Products in Catalog) */}
-          {variantGroup && (
-            <div className="space-y-2.5">
-              <div className="text-sm font-extrabold text-foreground">
-                {variantGroup.label}:
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {variantGroup.options.map((opt) => (
-                  <Link
-                    key={opt.id}
-                    to={`/product/${opt.id}`}
-                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${
-                      opt.active
-                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                        : "bg-card border-border text-foreground hover:border-primary hover:text-primary"
-                    }`}
-                  >
-                    {opt.label}
-                  </Link>
-                ))}
+          {/* Compatibility */}
+          {product.compatibility && (
+            <div className="bg-primary/5 border border-primary/15 rounded-xl p-3.5">
+              <div className="text-xs font-extrabold text-primary mb-1">متوافق مع</div>
+              <div className="text-sm font-semibold text-foreground leading-relaxed">
+                {product.compatibility}
               </div>
             </div>
           )}
 
-          {/* Short Description */}
-          <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
-            {product.description}
-          </p>
-
-          {/* Key Features */}
-          <ul className="space-y-2.5">
-            {product.features.map((f, i) => (
-              <li key={i} className="flex items-start gap-2.5 text-sm font-semibold text-foreground">
-                <span className="w-5 h-5 rounded-full bg-success/15 text-success flex items-center justify-center mt-0.5 flex-shrink-0">
-                  <Check size={12} strokeWidth={3} />
-                </span>
-                <span>{f}</span>
-              </li>
-            ))}
-          </ul>
+          {/* Description */}
+          {product.description && (
+            <p className="text-muted-foreground text-sm sm:text-base leading-relaxed whitespace-pre-line">
+              {product.description}
+            </p>
+          )}
 
           {/* Quantity + Dual Purchase Actions */}
           <div className="pt-2 space-y-3">
@@ -472,7 +447,7 @@ const ProductPage = () => {
                   <Plus size={15} />
                 </button>
               </div>
-              {quantity > 1 && (
+              {quantity > 1 && !priceMissing && (
                 <span className="text-xs font-bold text-muted-foreground tabular-price">
                   الإجمالي: {formatPrice(product.price * quantity)}
                 </span>
@@ -483,7 +458,7 @@ const ProductPage = () => {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={outOfStock}
+                disabled={!purchasable}
                 className={`min-h-[52px] rounded-xl font-bold text-base flex items-center justify-center gap-2 transition active:scale-[0.99] ${
                   added
                     ? "bg-success text-success-foreground shadow-md"
@@ -497,7 +472,7 @@ const ProductPage = () => {
               <button
                 type="button"
                 onClick={handleBuyNow}
-                disabled={outOfStock}
+                disabled={!purchasable}
                 className="min-h-[52px] rounded-xl font-bold text-base bg-surface-dark hover:bg-surface-dark/90 text-white flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
               >
                 <span>اطلب الآن فوراً</span>
@@ -595,17 +570,19 @@ const ProductPage = () => {
               </span>
               <h2 className="text-2xl font-black text-foreground mt-1">منتجات مقترحة لك</h2>
             </div>
-            <Link
-              to={`/shop?category=${product.category}`}
-              className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline"
-            >
-              <span>المزيد في {categoryName}</span>
-              <ArrowLeft size={15} />
-            </Link>
+            {product.category && (
+              <Link
+                to={`/shop?category=${encodeURIComponent(product.category)}`}
+                className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline"
+              >
+                <span>المزيد في {categoryName(categories, product.category)}</span>
+                <ArrowLeft size={15} />
+              </Link>
+            )}
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {relatedProducts.map((rel) => (
-              <ProductCard key={rel.id} product={rel} />
+              <ProductCard key={rel.sku} product={rel} />
             ))}
           </div>
         </section>
@@ -616,14 +593,14 @@ const ProductPage = () => {
         <div className="flex-shrink-0">
           <div className="text-[10px] text-muted-foreground font-semibold">الإجمالي</div>
           <div className="font-black text-primary text-base leading-tight tabular-price">
-            {formatPrice(product.price * quantity)}
+            {priceMissing ? "—" : formatPrice(product.price * quantity)}
           </div>
         </div>
         <button
           type="button"
           onClick={handleAddToCart}
-          disabled={outOfStock}
-          className="flex-1 min-h-[44px] rounded-xl bg-primary/10 text-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5"
+          disabled={!purchasable}
+          className="flex-1 min-h-[44px] rounded-xl bg-primary/10 text-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
         >
           <ShoppingBag size={16} />
           <span>{added ? "تمت الإضافة" : "أضف للسلة"}</span>
@@ -631,8 +608,8 @@ const ProductPage = () => {
         <button
           type="button"
           onClick={handleBuyNow}
-          disabled={outOfStock}
-          className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-extrabold text-xs sm:text-sm shadow-float flex items-center justify-center gap-1"
+          disabled={!purchasable}
+          className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-extrabold text-xs sm:text-sm shadow-float flex items-center justify-center gap-1 disabled:opacity-50"
         >
           <span>اطلب الآن</span>
           <ArrowLeft size={15} />
@@ -661,7 +638,7 @@ const ProductPage = () => {
             className="bg-white rounded-3xl p-6 max-w-2xl w-full max-h-[85vh] flex items-center justify-center shadow-2xl"
           >
             <img
-              src={allImages[selectedImage]}
+              src={product.image}
               alt={product.name}
               className="max-h-[72vh] w-auto object-contain"
             />

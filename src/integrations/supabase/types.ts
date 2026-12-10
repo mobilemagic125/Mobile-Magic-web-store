@@ -14,7 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      products: {
+        Row: {
+          sku: string
+          name_ar: string | null
+          category_slug: string | null
+          product_type: string | null
+          brand: string | null
+          price_egp: number | null
+          compare_price_egp: number | null
+          stock: number | null
+          compatibility: string | null
+          description_ar: string | null
+          image_url: string | null
+          is_active: boolean | null
+        }
+        Insert: {
+          sku: string
+          name_ar?: string | null
+          category_slug?: string | null
+          product_type?: string | null
+          brand?: string | null
+          price_egp?: number | null
+          compare_price_egp?: number | null
+          stock?: number | null
+          compatibility?: string | null
+          description_ar?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+        }
+        Update: {
+          sku?: string
+          name_ar?: string | null
+          category_slug?: string | null
+          product_type?: string | null
+          brand?: string | null
+          price_egp?: number | null
+          compare_price_egp?: number | null
+          stock?: number | null
+          compatibility?: string | null
+          description_ar?: string | null
+          image_url?: string | null
+          is_active?: boolean | null
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          slug: string
+          name_ar: string | null
+          sort_order: number | null
+        }
+        Insert: {
+          slug: string
+          name_ar?: string | null
+          sort_order?: number | null
+        }
+        Update: {
+          slug?: string
+          name_ar?: string | null
+          sort_order?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

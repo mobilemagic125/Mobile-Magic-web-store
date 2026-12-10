@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Flame, ShieldCheck, Truck, PackageCheck } from "lucide-react";
-import { categories, products } from "@/data/products";
 import { STORE_CONFIG } from "@/lib/catalog";
+import { useCategories, useProductCount } from "@/hooks/useCatalog";
 import heroBgWebp from "@/assets/hero-bg.webp";
 import heroBgMobileWebp from "@/assets/hero-bg-mobile.webp";
 
 const HeroSection = () => {
+  const { data: categories = [] } = useCategories();
+  const { data: productCount } = useProductCount();
+
   return (
     <section className="relative overflow-hidden surface-dark">
       {/* Optimized Responsive Hero Background */}
@@ -70,13 +73,13 @@ const HeroSection = () => {
             <div>
               <div className="text-xl sm:text-2xl font-black text-white tabular-price flex items-center gap-1.5">
                 <PackageCheck size={18} className="text-secondary hidden sm:inline" />
-                +{products.length}
+                {productCount ? `+${productCount}` : "—"}
               </div>
               <div className="text-xs text-white/70 font-medium mt-0.5">منتج أصلي متوفر</div>
             </div>
             <div>
               <div className="text-xl sm:text-2xl font-black text-white tabular-price">
-                {categories.length} أقسام
+                {categories.length > 0 ? categories.length : "—"} أقسام
               </div>
               <div className="text-xs text-white/70 font-medium mt-0.5">لكل أنواع الموبايلات</div>
             </div>

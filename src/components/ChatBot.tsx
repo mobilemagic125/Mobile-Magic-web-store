@@ -2,10 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { X, Send, Bot, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { products } from "@/data/products";
+import { fetchProducts } from "@/lib/catalog-api";
 import {
   buildWhatsAppUrl,
-  filterAndSortProducts,
   formatPrice,
   normalizeSearchText,
   STORE_CONFIG,
@@ -13,7 +12,7 @@ import {
 
 type Message = { role: "user" | "assistant"; content: string };
 
-function buildLocalCatalogFallback(query: string): string {
+async function buildLocalCatalogFallback(query: string): Promise<string> {
   const normalized = normalizeSearchText(query);
 
   if (
@@ -25,16 +24,19 @@ function buildLocalCatalogFallback(query: string): string {
     return `تفاصيل الشحن والدفع في Mobile Magic:\n• شحن مجاني للطلبات فوق ${STORE_CONFIG.freeShippingThreshold} ج.م (و${STORE_CONFIG.standardShippingFee} ج.م للطلبات الأقل).\n• القاهرة والجيزة خلال 24-48 ساعة، وباقي المحافظات خلال 2-5 أيام عمل.\n• الدفع عند الاستلام (كاش) متاح مع ضمان استبدال حقيقي.`;
   }
 
-  const matches = filterAndSortProducts(products, {
-    searchQuery: query,
-    sortBy: "best-selling",
-  }).slice(0, 3);
-
-  if (matches.length > 0) {
-    const lines = matches.map(
-      (p) => `• ${p.name} — ${formatPrice(p.price)}${p.discount > 0 ? ` (خصم ${p.discount}%)` : ""}`,
-    );
-    return `إليك أقرب المنتجات المتاحة في الكتالوج:\n${lines.join("\n")}\n\nيمكنك البحث عنها مباشرة في المتجر أو مراسلتنا على واتساب (${STORE_CONFIG.whatsappDisplay}).`;
+  try {
+    const result = await fetchProducts({ search: query, page: 0, pageSize: 3 });
+    if (result.items.length > 0) {
+      const lines = result.items.map(
+        (p) =>
+          `• ${p.name} — ${p.price > 0 ? formatPrice(p.price) : "السعر قيد التحديث"}${
+            p.discount > 0 ? ` (خصم ${p.discount}%)` : ""
+          }`,
+      );
+      return `إليك أقرب المنتجات المتاحة في الكتالوج:\n${lines.join("\n")}\n\nيمكنك البحث عنها مباشرة في المتجر أو مراسلتنا على واتساب (${STORE_CONFIG.whatsappDisplay}).`;
+    }
+  } catch {
+    return `مش قادر أوصل لكتالوج المتجر دلوقتي. جرّب تفتح صفحة المتجر، أو كلّمنا على واتساب ${STORE_CONFIG.whatsappDisplay}.`;
   }
 
   return `يمكنني مساعدتك في العثور على جرابات، باور بانك، شواحن سريعة، سماعات، كابلات، أو اسكرينات.\nاكتب اسم المنتج أو نوع موبايلك، أو تواصل معنا مباشرة عبر واتساب على ${STORE_CONFIG.whatsappDisplay}.`;
@@ -85,17 +87,12 @@ const ChatBot = () => {
 
       if (error) throw error;
 
-      const reply = data?.reply || buildLocalCatalogFallback(text);
+      const reply = data?.reply || (await buildLocalCatalogFallback(text));
       setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
     } catch (e) {
       console.error("Chat error:", e);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: buildLocalCatalogFallback(text),
-        },
-      ]);
+      const fallback = await buildLocalCatalogFallback(text);
+      setMessages((prev) => [...prev, { role: "assistant", content: fallback }]);
     } finally {
       setLoading(false);
     }

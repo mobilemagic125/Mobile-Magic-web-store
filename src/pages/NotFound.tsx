@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { ArrowLeft, Home, Store } from "lucide-react";
-import { categories } from "@/data/products";
+import { useCategories } from "@/hooks/useCatalog";
 import SEO from "@/components/SEO";
 
 const NotFound = () => {
   const location = useLocation();
+  const { data: categories = [] } = useCategories();
 
   useEffect(() => {
     console.warn("404: Non-existent route visited:", location.pathname);

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
-import { products as catalogProducts, type Product } from "@/data/products";
+import { isPurchasable } from "@/lib/catalog";
+import type { Product } from "@/types/catalog";
 
 export interface CartItem {
   product: Product;
@@ -7,7 +8,7 @@ export interface CartItem {
 }
 
 interface StoredCartEntry {
-  id: string;
+  product: Product;
   quantity: number;
 }
 
@@ -30,7 +31,37 @@ interface CartContextType {
 const CART_STORAGE_KEY = "mm-cart";
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const productById = new Map(catalogProducts.map((p) => [p.id, p]));
+/**
+ * The cart keeps a snapshot of each product so it survives a reload without
+ * hitting the database. Prices and stock in a snapshot can age, so checkout
+ * shows what the snapshot says and the shop re-reads live data on every visit.
+ */
+function sanitizeStoredProduct(value: unknown): Product | null {
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as Partial<Product>;
+  if (!candidate.sku || typeof candidate.sku !== "string") return null;
+
+  const price = Number(candidate.price);
+  const originalPrice = Number(candidate.originalPrice);
+  const stock = Number(candidate.stock);
+
+  return {
+    id: candidate.sku,
+    sku: candidate.sku,
+    name: typeof candidate.name === "string" ? candidate.name : candidate.sku,
+    brand: typeof candidate.brand === "string" ? candidate.brand : "",
+    category: typeof candidate.category === "string" ? candidate.category : "",
+    productType: typeof candidate.productType === "string" ? candidate.productType : "",
+    price: Number.isFinite(price) ? price : 0,
+    originalPrice: Number.isFinite(originalPrice) ? originalPrice : Number.isFinite(price) ? price : 0,
+    discount: Number.isFinite(Number(candidate.discount)) ? Number(candidate.discount) : 0,
+    image: typeof candidate.image === "string" ? candidate.image : "/placeholder.svg",
+    description: typeof candidate.description === "string" ? candidate.description : "",
+    compatibility: typeof candidate.compatibility === "string" ? candidate.compatibility : "",
+    stock: Number.isFinite(stock) ? stock : 0,
+    isActive: candidate.isActive !== false,
+  };
+}
 
 function loadCartFromStorage(): CartItem[] {
   try {
@@ -41,13 +72,14 @@ function loadCartFromStorage(): CartItem[] {
 
     const hydrated: CartItem[] = [];
     for (const entry of parsed) {
-      const id: string | undefined = entry?.id ?? entry?.product?.id;
+      // Older carts stored only { id, quantity } from the hardcoded catalog.
+      // Those ids do not exist in the database, so they are dropped.
+      const product = sanitizeStoredProduct(entry?.product);
+      if (!product) continue;
       const qty = Number(entry?.quantity ?? 1);
-      if (!id || !Number.isFinite(qty) || qty <= 0) continue;
-      const latest = productById.get(id) ?? entry?.product;
-      if (!latest) continue;
-      const clampedQty = Math.min(Math.max(1, Math.floor(qty)), Math.max(1, latest.stock));
-      hydrated.push({ product: latest, quantity: clampedQty });
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      const maxStock = Math.max(1, product.stock);
+      hydrated.push({ product, quantity: Math.min(Math.max(1, Math.floor(qty)), maxStock) });
     }
     return hydrated;
   } catch {
@@ -61,18 +93,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     try {
-      const compact: StoredCartEntry[] = items.map((i) => ({
-        id: i.product.id,
+      const stored: StoredCartEntry[] = items.map((i) => ({
+        product: i.product,
         quantity: i.quantity,
       }));
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(compact));
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(stored));
     } catch {
       // ignore storage quota errors
     }
   }, [items]);
 
   const addToCart = useCallback((product: Product, quantity = 1): boolean => {
-    if (product.stock <= 0 || quantity <= 0) return false;
+    if (!isPurchasable(product) || quantity <= 0) return false;
     let added = true;
     setItems((prev) => {
       const existing = prev.find((i) => i.product.id === product.id);

@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag, Check, Star, Heart } from "lucide-react";
+import { ShoppingBag, Check, Heart } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import type { Product } from "@/data/products";
-import { formatPrice } from "@/lib/catalog";
+import type { Product } from "@/types/catalog";
+import { formatPrice, isPurchasable, productPath } from "@/lib/catalog";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -16,15 +16,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const { isWishlisted, toggleWishlist } = useWishlist();
   const [added, setAdded] = useState(false);
 
-  const wishlisted = isWishlisted(product.id);
-  const outOfStock = product.stock <= 0;
-  const lowStock = product.stock > 0 && product.stock <= 5;
+  const wishlisted = isWishlisted(product.sku);
+  const priceMissing = product.price <= 0;
+  const outOfStock = !priceMissing && product.stock <= 0;
+  const purchasable = isPurchasable(product);
+  const lowStock = purchasable && product.stock <= 5;
   const savings = Math.max(0, product.originalPrice - product.price);
+  const href = productPath(product);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (outOfStock) return;
+    if (!purchasable) return;
     const ok = addToCart(product, 1);
     if (!ok) {
       toast.info(`الحد الأقصى المتاح من هذا المنتج هو ${product.stock} قطع`);
@@ -44,7 +47,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const nowAdded = toggleWishlist(product.id);
+    const nowAdded = toggleWishlist(product);
     toast.success(nowAdded ? "تمت الإضافة إلى المفضلة" : "تمت الإزالة من المفضلة");
   };
 
@@ -67,6 +70,11 @@ const ProductCard = ({ product }: ProductCardProps) => {
               باقي {product.stock} فقط
             </span>
           )}
+          {priceMissing && (
+            <span className="bg-muted text-muted-foreground border border-border text-[10px] font-bold px-2 py-0.5 rounded-md">
+              السعر قيد التحديث
+            </span>
+          )}
         </div>
 
         {/* Wishlist Toggle (Top Left in RTL) */}
@@ -85,7 +93,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         </button>
 
         <Link
-          to={`/product/${product.id}`}
+          to={href}
           className="w-full h-full flex items-center justify-center"
           tabIndex={-1}
         >
@@ -103,21 +111,15 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
       {/* Product Body */}
       <div className="p-3.5 sm:p-4 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-md truncate">
-            {product.brand}
-          </span>
-          <div
-            className="flex items-center gap-1 text-xs font-bold text-foreground flex-shrink-0 tabular-price"
-            title={`التقييم ${product.rating.toFixed(1)} من 5`}
-          >
-            <Star size={12} className="fill-warning text-warning" />
-            <span>{product.rating.toFixed(1)}</span>
-            <span className="text-muted-foreground font-normal">({product.reviewCount})</span>
+        {product.brand && (
+          <div className="mb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-md truncate inline-block max-w-full">
+              {product.brand}
+            </span>
           </div>
-        </div>
+        )}
 
-        <Link to={`/product/${product.id}`} className="block mb-3 flex-1">
+        <Link to={href} className="block mb-3 flex-1">
           <h3 className="font-bold text-sm sm:text-[15px] text-foreground group-hover:text-primary transition line-clamp-2 leading-snug">
             {product.name}
           </h3>
@@ -126,25 +128,33 @@ const ProductCard = ({ product }: ProductCardProps) => {
         {/* Price + Action */}
         <div className="pt-2.5 border-t border-border/60 flex items-end justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-black text-primary text-base sm:text-lg leading-tight tabular-price">
-              {formatPrice(product.price)}
-            </div>
-            {savings > 0 && (
-              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                <span className="text-[11px] text-muted-foreground line-through tabular-price">
-                  {formatPrice(product.originalPrice)}
-                </span>
+            {priceMissing ? (
+              <div className="font-bold text-muted-foreground text-sm leading-tight">
+                السعر قيد التحديث
               </div>
+            ) : (
+              <>
+                <div className="font-black text-primary text-base sm:text-lg leading-tight tabular-price">
+                  {formatPrice(product.price)}
+                </div>
+                {savings > 0 && (
+                  <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span className="text-[11px] text-muted-foreground line-through tabular-price">
+                      {formatPrice(product.originalPrice)}
+                    </span>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
           <button
             type="button"
             onClick={handleAdd}
-            disabled={outOfStock}
+            disabled={!purchasable}
             aria-label={`أضف ${product.name} إلى السلة`}
             className={`min-w-[40px] h-10 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 flex-shrink-0 ${
-              outOfStock
+              !purchasable
                 ? "bg-muted text-muted-foreground cursor-not-allowed"
                 : added
                   ? "bg-success text-success-foreground shadow-sm"
@@ -159,7 +169,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
             ) : (
               <>
                 <ShoppingBag size={15} />
-                <span className="hidden sm:inline">أضف</span>
+                <span className="hidden sm:inline">{outOfStock ? "نفد" : "أضف"}</span>
               </>
             )}
           </button>

@@ -1,4 +1,4 @@
-import { categories, products, type Product } from "@/data/products";
+import type { Category, Product, ProductSort } from "@/types/catalog";
 
 export function getSiteUrl(): string {
   const configured = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim();
@@ -60,24 +60,14 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
   { id: "new-valley", name: "الوادي الجديد", deliveryEstimate: "4 - 5 أيام عمل" },
 ];
 
-export type SortOption =
-  | "featured"
-  | "best-selling"
-  | "highest-discount"
-  | "price-asc"
-  | "price-desc"
-  | "top-rated";
-
-export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "featured", label: "المميزة أولاً" },
-  { value: "best-selling", label: "الأكثر مبيعاً" },
-  { value: "highest-discount", label: "الأعلى خصماً" },
+export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: "featured", label: "الترتيب الافتراضي" },
   { value: "price-asc", label: "السعر: من الأقل للأعلى" },
   { value: "price-desc", label: "السعر: من الأعلى للأقل" },
-  { value: "top-rated", label: "الأعلى تقييماً" },
+  { value: "name", label: "الاسم: أبجدي" },
 ];
 
-/** Normalizes Arabic & English strings for accurate case-insensitive & hamza-tolerant search */
+/** Normalizes Arabic & English strings for case-insensitive, hamza-tolerant matching. */
 export function normalizeSearchText(text: string): string {
   return text
     .toLowerCase()
@@ -89,243 +79,17 @@ export function normalizeSearchText(text: string): string {
     .replace(/\s+/g, " ");
 }
 
-export function getCategoryName(categoryId: string): string {
-  return categories.find((c) => c.id === categoryId)?.name ?? categoryId;
+export function categoryName(categories: Category[], slug: string): string {
+  return categories.find((category) => category.id === slug)?.name ?? slug;
 }
 
-export function getCategoryCounts(): Record<string, number> {
-  return products.reduce<Record<string, number>>((acc, product) => {
-    acc[product.category] = (acc[product.category] || 0) + 1;
-    return acc;
-  }, {});
+/** A product can only be ordered when it has a real price and stock. */
+export function isPurchasable(product: Product): boolean {
+  return product.price > 0 && product.stock > 0;
 }
 
-export function getAllBrands(): { name: string; count: number }[] {
-  const counts = products.reduce<Record<string, number>>((acc, p) => {
-    acc[p.brand] = (acc[p.brand] || 0) + 1;
-    return acc;
-  }, {});
-  return Object.entries(counts)
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-}
-
-export interface ProductFilterParams {
-  category?: string;
-  brands?: string[];
-  searchQuery?: string;
-  dealsOnly?: boolean;
-  minPrice?: number | null;
-  maxPrice?: number | null;
-  wishlistOnly?: boolean;
-  wishlistIds?: string[];
-  sortBy?: SortOption;
-}
-
-export function filterAndSortProducts(
-  list: Product[],
-  params: ProductFilterParams,
-): Product[] {
-  let result = [...list];
-
-  if (params.category && params.category !== "all") {
-    result = result.filter((p) => p.category === params.category);
-  }
-
-  if (params.dealsOnly) {
-    result = result.filter((p) => p.discount >= 25);
-  }
-
-  if (params.wishlistOnly) {
-    const set = new Set(params.wishlistIds ?? []);
-    result = result.filter((p) => set.has(p.id));
-  }
-
-  if (params.brands && params.brands.length > 0) {
-    const brandSet = new Set(params.brands);
-    result = result.filter((p) => brandSet.has(p.brand));
-  }
-
-  if (params.minPrice != null && !Number.isNaN(params.minPrice)) {
-    result = result.filter((p) => p.price >= params.minPrice!);
-  }
-
-  if (params.maxPrice != null && !Number.isNaN(params.maxPrice)) {
-    result = result.filter((p) => p.price <= params.maxPrice!);
-  }
-
-  if (params.searchQuery && params.searchQuery.trim()) {
-    const tokens = normalizeSearchText(params.searchQuery).split(" ").filter(Boolean);
-    result = result.filter((p) => {
-      const haystack = normalizeSearchText(
-        `${p.name} ${p.brand} ${getCategoryName(p.category)} ${p.description} ${p.features.join(" ")}`,
-      );
-      return tokens.every((t) => haystack.includes(t));
-    });
-  }
-
-  const sortBy = params.sortBy ?? "featured";
-  if (sortBy === "best-selling") {
-    result.sort((a, b) => b.sold - a.sold);
-  } else if (sortBy === "highest-discount") {
-    result.sort((a, b) => b.discount - a.discount || b.sold - a.sold);
-  } else if (sortBy === "price-asc") {
-    result.sort((a, b) => a.price - b.price);
-  } else if (sortBy === "price-desc") {
-    result.sort((a, b) => b.price - a.price);
-  } else if (sortBy === "top-rated") {
-    result.sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
-  }
-
-  return result;
-}
-
-export function getTopDeals(limit = 8): Product[] {
-  return [...products]
-    .filter((p) => p.discount >= 25)
-    .sort((a, b) => b.discount - a.discount || b.sold - a.sold)
-    .slice(0, limit);
-}
-
-export function getBestSellers(limit = 8, excludeIds: string[] = []): Product[] {
-  const excluded = new Set(excludeIds);
-  return [...products]
-    .filter((p) => !excluded.has(p.id))
-    .sort((a, b) => b.sold - a.sold)
-    .slice(0, limit);
-}
-
-export interface ProductVariantGroup {
-  label: string;
-  options: { id: string; label: string; price: number; active: boolean }[];
-}
-
-interface VariantMatcher {
-  prefix: string;
-  groupLabel: string;
-  extractLabel: (p: Product) => string;
-}
-
-const VARIANT_MATCHERS: VariantMatcher[] = [
-  {
-    prefix: "glitter-case-",
-    groupLabel: "اختر موديل الموبايل",
-    extractLabel: (p) => p.name.replace(/^جراب جليتر أنيق مع MagSafe لـ\s*/, ""),
-  },
-  {
-    prefix: "candy-case-",
-    groupLabel: "اختر موديل الموبايل",
-    extractLabel: (p) =>
-      p.name
-        .replace(/^جراب سيليكون 3D كاندي لـ\s*/, "")
-        .replace(/\s*-\s*حماية كاميرا$/, ""),
-  },
-  {
-    prefix: "sandisk-",
-    groupLabel: "اختر السعة التخزينية",
-    extractLabel: (p) => {
-      const m = p.name.match(/(\d+\s*جيجا)/);
-      return m ? m[1] : p.name;
-    },
-  },
-  {
-    prefix: "lito-lp",
-    groupLabel: "اختر السعة واللون",
-    extractLabel: (p) => p.name.replace(/^باور بانك LITO\s*/, ""),
-  },
-  {
-    prefix: "miniking-screen-",
-    groupLabel: "اختر موديل الآيفون",
-    extractLabel: (p) => p.name.replace(/^اسكرينة MINIKING زجاج HD لـ\s*/, ""),
-  },
-  {
-    prefix: "ohhi-screen-",
-    groupLabel: "اختر موديل الموبايل",
-    extractLabel: (p) => p.name.replace(/^اسكرينة Ohhi (?:زجاج HD )?لـ\s*/, ""),
-  },
-  {
-    prefix: "lito-lc",
-    groupLabel: "اختر قدرة الشاحن",
-    extractLabel: (p) => {
-      const m = p.name.match(/(\d+W)/i);
-      return m ? `${m[1]} (${p.price} ج.م)` : p.name;
-    },
-  },
-  {
-    prefix: "handsfree-lf",
-    groupLabel: "اختر الموديل / المنفذ",
-    extractLabel: (p) => p.name.replace(/^سماعة هاند فري LITO\s*/, ""),
-  },
-  {
-    prefix: "lito-ld",
-    groupLabel: "اختر نوع وطول الكابل",
-    extractLabel: (p) => p.name.replace(/^كابل LITO\s*/, ""),
-  },
-  {
-    prefix: "kaku-",
-    groupLabel: "اختر موديل الكابل",
-    extractLabel: (p) => p.name.replace(/^كابل KAKU\s*/, ""),
-  },
-];
-
-export function getProductVariants(product: Product): ProductVariantGroup | null {
-  const matcher = VARIANT_MATCHERS.find((m) => product.id.startsWith(m.prefix));
-  if (!matcher) return null;
-
-  const siblings = products.filter((p) => p.id.startsWith(matcher.prefix));
-  if (siblings.length <= 1) return null;
-
-  return {
-    label: matcher.groupLabel,
-    options: siblings.map((p) => ({
-      id: p.id,
-      label: matcher.extractLabel(p),
-      price: p.price,
-      active: p.id === product.id,
-    })),
-  };
-}
-
-export function getRelatedProducts(product: Product, limit = 4): Product[] {
-  const complementaryMap: Record<string, string[]> = {
-    cases: ["screens", "cables", "chargers"],
-    screens: ["cases", "cables", "chargers"],
-    powerbanks: ["cables", "chargers", "earbuds"],
-    chargers: ["cables", "powerbanks"],
-    cables: ["chargers", "powerbanks"],
-    earbuds: ["powerbanks", "cases", "handsfree"],
-    handsfree: ["earbuds", "cables"],
-    flashdrives: ["cables", "accessories"],
-    accessories: ["cases", "cables", "powerbanks"],
-  };
-
-  const matcher = VARIANT_MATCHERS.find((m) => product.id.startsWith(m.prefix));
-  const sameCategory = products
-    .filter(
-      (p) =>
-        p.id !== product.id &&
-        p.category === product.category &&
-        (!matcher || !p.id.startsWith(matcher.prefix)),
-    )
-    .sort((a, b) => b.sold - a.sold);
-
-  const compCategories = complementaryMap[product.category] ?? [];
-  const complementary = products
-    .filter((p) => p.id !== product.id && compCategories.includes(p.category))
-    .sort((a, b) => b.sold - a.sold);
-
-  const combined: Product[] = [];
-  const seen = new Set<string>([product.id]);
-
-  for (const item of [...sameCategory.slice(0, 2), ...complementary, ...sameCategory]) {
-    if (!seen.has(item.id)) {
-      seen.add(item.id);
-      combined.push(item);
-    }
-    if (combined.length >= limit) break;
-  }
-
-  return combined;
+export function productPath(product: Pick<Product, "sku">): string {
+  return `/product/${encodeURIComponent(product.sku)}`;
 }
 
 export interface ProductSpec {
@@ -333,18 +97,22 @@ export interface ProductSpec {
   value: string;
 }
 
-/** Extracts only factual attributes explicitly stated in the product record */
-export function getProductSpecs(product: Product): ProductSpec[] {
+/** Extracts only factual attributes stated in the product record. */
+export function getProductSpecs(product: Product, categoryLabel: string): ProductSpec[] {
   const specs: ProductSpec[] = [
-    { label: "الماركة", value: product.brand },
-    { label: "الفئة", value: getCategoryName(product.category) },
+    { label: "كود المنتج", value: product.sku },
+    { label: "الفئة", value: categoryLabel },
     {
       label: "التوفر في المخزن",
       value: product.stock > 0 ? `متوفر (${product.stock} قطعة)` : "غير متوفر حالياً",
     },
   ];
 
-  const text = `${product.name} ${product.features.join(" ")}`;
+  if (product.brand) specs.splice(1, 0, { label: "الماركة", value: product.brand });
+  if (product.productType) specs.push({ label: "النوع", value: product.productType });
+  if (product.compatibility) specs.push({ label: "التوافق", value: product.compatibility });
+
+  const text = `${product.name} ${product.description}`;
 
   const wattage = text.match(/(\d+(?:\.\d+)?)\s*W/i);
   if (wattage) specs.push({ label: "قدرة الشحن", value: `${wattage[1]} واط` });
@@ -359,10 +127,9 @@ export function getProductSpecs(product: Product): ProductSpec[] {
   if (lengthMatch) specs.push({ label: "الطول", value: `${lengthMatch[1]} متر` });
 
   if (/magsafe/i.test(text)) specs.push({ label: "دعم MagSafe", value: "نعم" });
-  if (/gan/i.test(text)) specs.push({ label: "التقنية", value: "GaN للشحن السريع" });
+  if (/\bgan\b/i.test(text)) specs.push({ label: "التقنية", value: "GaN للشحن السريع" });
   if (/9h/i.test(text)) specs.push({ label: "صلابة الزجاج", value: "9H ضد الخدوش" });
 
-  specs.push({ label: "الضمان", value: "ضمان استبدال حقيقي" });
   return specs;
 }
 
