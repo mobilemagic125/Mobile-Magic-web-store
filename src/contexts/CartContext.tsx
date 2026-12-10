@@ -18,6 +18,12 @@ interface CartContextType {
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  /**
+   * Replaces the stored product snapshots with fresh rows from the catalog.
+   * Used after the server refuses a cart because the price or the stock moved:
+   * the cart then shows what the database says instead of the old snapshot.
+   */
+  refreshSnapshots: (products: Product[]) => void;
   totalItems: number;
   totalPrice: number;
   totalOriginalPrice: number;
@@ -143,6 +149,21 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const clearCart = useCallback(() => setItems([]), []);
+
+  const refreshSnapshots = useCallback((products: Product[]) => {
+    const bySku = new Map(products.map((product) => [product.sku, product]));
+    setItems((prev) =>
+      prev.flatMap((item) => {
+        const fresh = bySku.get(item.product.sku);
+        if (!fresh) return [item];
+        // A product that sold out or lost its price cannot stay in the cart.
+        if (!isPurchasable(fresh)) return [];
+        return [
+          { product: fresh, quantity: Math.min(item.quantity, Math.max(1, fresh.stock)) },
+        ];
+      }),
+    );
+  }, []);
   const openCart = useCallback(() => setIsCartOpen(true), []);
   const closeCart = useCallback(() => setIsCartOpen(false), []);
 
@@ -169,6 +190,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         removeFromCart,
         updateQuantity,
         clearCart,
+        refreshSnapshots,
         totalItems,
         totalPrice,
         totalOriginalPrice,

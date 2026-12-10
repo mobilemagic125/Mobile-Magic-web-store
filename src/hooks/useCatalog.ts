@@ -13,6 +13,7 @@ import {
 } from "@/lib/catalog-api";
 import type { Product, ProductQuery } from "@/types/catalog";
 
+const ONE_MINUTE = 60_000;
 const FIVE_MINUTES = 5 * 60_000;
 const TEN_MINUTES = 10 * 60_000;
 const THIRTY_MINUTES = 30 * 60_000;
@@ -70,7 +71,10 @@ export function useProducts(query: ProductQuery) {
     queryFn: ({ pageParam }) => fetchProducts({ ...query, page: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
-    staleTime: FIVE_MINUTES,
+    // Stock moves as orders come in, so the grid refreshes when the customer
+    // comes back to the tab instead of trusting a ten-minute-old list.
+    staleTime: ONE_MINUTE,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -79,7 +83,10 @@ export function useProduct(sku: string | undefined) {
     queryKey: catalogKeys.product(sku ?? ""),
     queryFn: () => fetchProductBySku(sku ?? ""),
     enabled: Boolean(sku),
-    staleTime: FIVE_MINUTES,
+    // The page has to show the stock the database has now: a product can sell
+    // out while the customer is reading it.
+    staleTime: ONE_MINUTE,
+    refetchOnWindowFocus: true,
   });
 }
 

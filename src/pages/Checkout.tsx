@@ -26,6 +26,8 @@ import {
 import SEO from "@/components/SEO";
 import { toast } from "sonner";
 import { placeOrder, createCheckoutToken } from "@/lib/orders-api";
+import { fetchProductBySku } from "@/lib/catalog-api";
+import type { Product } from "@/types/catalog";
 
 interface SubmittedOrder {
   reference: string;
@@ -46,7 +48,15 @@ interface SubmittedOrder {
 }
 
 const Checkout = () => {
-  const { items, removeFromCart, updateQuantity, totalPrice, totalSavings, clearCart } = useCart();
+  const {
+    items,
+    removeFromCart,
+    updateQuantity,
+    totalPrice,
+    totalSavings,
+    clearCart,
+    refreshSnapshots,
+  } = useCart();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -111,6 +121,11 @@ const Checkout = () => {
     if (outcome.status === "rejected") {
       setSubmitError(outcome.message);
       toast.error(outcome.message);
+      // The server refused because a price or the stock moved. Pull the fresh
+      // rows so the cart shows what is actually available before the retry.
+      void Promise.all(items.map((item) => fetchProductBySku(item.product.sku)))
+        .then((fresh) => refreshSnapshots(fresh.filter((product): product is Product => Boolean(product))))
+        .catch(() => undefined);
       return;
     }
 
