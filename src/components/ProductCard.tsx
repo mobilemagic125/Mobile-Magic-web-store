@@ -1,0 +1,172 @@
+import { Link } from "react-router-dom";
+import { ShoppingBag, Check, Star, Heart } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import type { Product } from "@/data/products";
+import { formatPrice } from "@/lib/catalog";
+import { useState } from "react";
+import { toast } from "sonner";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+const ProductCard = ({ product }: ProductCardProps) => {
+  const { addToCart, openCart } = useCart();
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const [added, setAdded] = useState(false);
+
+  const wishlisted = isWishlisted(product.id);
+  const outOfStock = product.stock <= 0;
+  const lowStock = product.stock > 0 && product.stock <= 5;
+  const savings = Math.max(0, product.originalPrice - product.price);
+
+  const handleAdd = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (outOfStock) return;
+    const ok = addToCart(product, 1);
+    if (!ok) {
+      toast.info(`الحد الأقصى المتاح من هذا المنتج هو ${product.stock} قطع`);
+      return;
+    }
+    setAdded(true);
+    toast.success("تمت الإضافة إلى السلة", {
+      description: product.name,
+      action: {
+        label: "عرض السلة",
+        onClick: () => openCart(),
+      },
+    });
+    setTimeout(() => setAdded(false), 1400);
+  };
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const nowAdded = toggleWishlist(product.id);
+    toast.success(nowAdded ? "تمت الإضافة إلى المفضلة" : "تمت الإزالة من المفضلة");
+  };
+
+  return (
+    <article className="group bg-card border border-border/90 rounded-2xl overflow-hidden shadow-soft hover:shadow-card-hover hover:border-primary/30 hover:-translate-y-0.5 transition-all duration-300 flex flex-col h-full">
+      {/* Studio Image Stage */}
+      <div className="relative aspect-square bg-white p-4 sm:p-5 overflow-hidden border-b border-border/60">
+        {/* Badges (Top Right in RTL) */}
+        <div className="absolute top-2.5 right-2.5 z-10 flex flex-col gap-1.5 items-start">
+          {product.discount > 0 && (
+            <span
+              dir="ltr"
+              className="bg-destructive text-destructive-foreground text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg shadow-sm tabular-price"
+            >
+              -{product.discount}%
+            </span>
+          )}
+          {lowStock && (
+            <span className="bg-warning/15 text-amber-800 border border-warning/30 text-[10px] font-bold px-2 py-0.5 rounded-md">
+              باقي {product.stock} فقط
+            </span>
+          )}
+        </div>
+
+        {/* Wishlist Toggle (Top Left in RTL) */}
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={wishlisted ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}
+          aria-pressed={wishlisted}
+          className={`absolute top-2.5 left-2.5 z-10 w-9 h-9 rounded-full flex items-center justify-center border transition shadow-sm ${
+            wishlisted
+              ? "bg-destructive/10 border-destructive/30 text-destructive"
+              : "bg-white/90 border-border text-muted-foreground hover:text-destructive hover:border-destructive/30"
+          }`}
+        >
+          <Heart size={16} className={wishlisted ? "fill-current" : ""} />
+        </button>
+
+        <Link
+          to={`/product/${product.id}`}
+          className="w-full h-full flex items-center justify-center"
+          tabIndex={-1}
+        >
+          <img
+            src={product.image}
+            alt={product.name}
+            width={320}
+            height={320}
+            decoding="async"
+            loading="lazy"
+            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
+          />
+        </Link>
+      </div>
+
+      {/* Product Body */}
+      <div className="p-3.5 sm:p-4 flex flex-col flex-1">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-md truncate">
+            {product.brand}
+          </span>
+          <div
+            className="flex items-center gap-1 text-xs font-bold text-foreground flex-shrink-0 tabular-price"
+            title={`التقييم ${product.rating.toFixed(1)} من 5`}
+          >
+            <Star size={12} className="fill-warning text-warning" />
+            <span>{product.rating.toFixed(1)}</span>
+            <span className="text-muted-foreground font-normal">({product.reviewCount})</span>
+          </div>
+        </div>
+
+        <Link to={`/product/${product.id}`} className="block mb-3 flex-1">
+          <h3 className="font-bold text-sm sm:text-[15px] text-foreground group-hover:text-primary transition line-clamp-2 leading-snug">
+            {product.name}
+          </h3>
+        </Link>
+
+        {/* Price + Action */}
+        <div className="pt-2.5 border-t border-border/60 flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-black text-primary text-base sm:text-lg leading-tight tabular-price">
+              {formatPrice(product.price)}
+            </div>
+            {savings > 0 && (
+              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span className="text-[11px] text-muted-foreground line-through tabular-price">
+                  {formatPrice(product.originalPrice)}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={outOfStock}
+            aria-label={`أضف ${product.name} إلى السلة`}
+            className={`min-w-[40px] h-10 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 flex-shrink-0 ${
+              outOfStock
+                ? "bg-muted text-muted-foreground cursor-not-allowed"
+                : added
+                  ? "bg-success text-success-foreground shadow-sm"
+                  : "bg-primary text-primary-foreground hover:bg-primary-dark shadow-sm"
+            }`}
+          >
+            {added ? (
+              <>
+                <Check size={15} />
+                <span className="hidden sm:inline">تم</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag size={15} />
+                <span className="hidden sm:inline">أضف</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+};
+
+export default ProductCard;
