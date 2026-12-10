@@ -25,38 +25,81 @@ interface ProductRow {
 }
 
 const STOP_WORDS = new Set([
-  "عايز", "عاوز", "عايزة", "عاوزة", "عندك", "عندكم", "بكام", "كام", "سعر", "أسعار", "اسعار",
-  "من", "في", "على", "عن", "ايه", "إيه", "هل", "لو", "ممكن", "محتاج", "محتاجة", "يا", "و",
-  "او", "أو", "ده", "دي", "بس", "مع", "فيه", "فيها", "قولي", "قولى", "بتبيع", "بتبيعوا",
-  "ازيك", "إزيك", "مرحبا", "سلام", "ازاي", "إزاي", "بتعمل", "اكون", "يكون",
-  "price", "prices", "how", "much", "do", "you", "have", "the", "for", "with", "and",
-  "or", "is", "are", "want", "need", "in", "on", "me", "my", "your", "what",
+  "عايز", "عاوز", "عايزه", "عاوزه", "عندك", "عندكم", "بكام", "كام", "سعر", "اسعار", "من", "في",
+  "علي", "عن", "ايه", "هل", "لو", "ممكن", "محتاج", "محتاجه", "يا", "و", "او", "ده", "دي", "بس",
+  "مع", "فيه", "فيها", "قولي", "بتبيع", "بتبيعوا", "ازيك", "مرحبا", "سلام", "ازاي", "اكون", "يكون",
+  "price", "prices", "how", "much", "do", "you", "have", "the", "for", "with", "and", "or", "is",
+  "are", "want", "need", "in", "on", "me", "my", "your", "what",
 ]);
+
+/** Arabic spelling varies (hamza, taa marbuta, yaa). Fold it before matching. */
+function normalizeArabic(word: string): string {
+  return word
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[ىئ]/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ة/g, "ه");
+}
+
+/** Words that name a shop section. They pick the category, not a search term. */
+const CATEGORY_KEYWORDS: Record<string, string> = {
+  "جراب": "mobile-cases", "جرابات": "mobile-cases", "كفر": "mobile-cases", "كفرز": "mobile-cases",
+  "كفرات": "mobile-cases", "case": "mobile-cases", "cases": "mobile-cases", "cover": "mobile-cases",
+  "bumper": "mobile-cases",
+  "اسكرين": "screen-protectors", "اسكرينه": "screen-protectors", "سكرينه": "screen-protectors",
+  "سكرينات": "screen-protectors", "protector": "screen-protectors", "screen": "screen-protectors",
+  "glass": "screen-protectors",
+  "شاحن": "chargers", "شواحن": "chargers", "charger": "chargers", "chargers": "chargers",
+  "كابل": "cables-adapters", "كابلات": "cables-adapters", "سلك": "cables-adapters",
+  "cable": "cables-adapters", "adapter": "cables-adapters", "adaptor": "cables-adapters",
+  "باوربانك": "power-banks", "باور": "power-banks", "بانك": "power-banks",
+  "powerbank": "power-banks", "bank": "power-banks",
+  "سماعه": "audio", "سماعات": "audio", "هيدفون": "audio", "ايربودز": "audio", "earphone": "audio",
+  "earphones": "audio", "headphone": "audio", "headphones": "audio", "earbuds": "audio",
+  "speaker": "audio", "سبيكر": "audio", "سبيكرات": "audio",
+  "حامل": "holders-stands", "حاملات": "holders-stands", "ستاند": "holders-stands",
+  "holder": "holders-stands", "stand": "holders-stands",
+  "ساعه": "watches-accessories", "ساعات": "watches-accessories", "watch": "watches-accessories",
+  "watches": "watches-accessories",
+  "فلاشه": "storage", "فلاشات": "storage", "ميموري": "storage", "memory": "storage", "flash": "storage",
+  "اضاءه": "lighting-photo", "light": "lighting-photo",
+  "تصليح": "repair-tools",
+};
+
+/** Brand and phone names the customer says in Arabic but the catalog stores in Latin. */
+const WORD_ALIASES: Record<string, string> = {
+  "انكر": "anker", "موكسوم": "moxom", "لايتو": "lito", "اورايمو": "oraimo", "جويروم": "joyroom",
+  "ماجنتيك": "majentik", "مجنتك": "majentik", "سامسونج": "samsung", "ابل": "apple",
+  "ايفون": "iphone", "ايباد": "ipad", "شاومي": "xiaomi", "ريدمي": "redmi", "اوبو": "oppo",
+  "ريلمي": "realme", "هونر": "honor", "هواوي": "huawei", "نوكيا": "nokia", "انفينكس": "infinix",
+  "تكنو": "tecno", "فيفو": "vivo", "موتورولا": "motorola", "بيسوس": "baseus", "ساوندكور": "soundcore",
+  "ستارت": "start", "اونيمست": "onemust", "سيليبريت": "celebrat", "ريمكس": "remax",
+};
 
 /** Split what the customer typed into searchable words. */
 function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
+  return normalizeArabic(text.toLowerCase())
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(" ")
     .filter((word) => word.length >= 2 && !STOP_WORDS.has(word))
     .slice(0, 8);
 }
 
-async function searchProducts(term: string): Promise<ProductRow[]> {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
-
-  const tokens = tokenize(term);
-
+async function queryProducts(
+  keywords: string[],
+  categorySlug: string | null,
+): Promise<ProductRow[]> {
   const params = new URLSearchParams();
   params.set("select", "sku,name_ar,brand,price_egp,compare_price_egp,stock,compatibility");
   params.set("is_active", "not.is.false");
-  if (tokens.length > 0) {
+  if (categorySlug) params.set("category_slug", `eq.${categorySlug}`);
+  if (keywords.length > 0) {
     // Any word the customer typed may match; `*` is PostgREST's alias for `%`.
-    const clauses = tokens.flatMap((token) => [
-      `name_ar.ilike.*${token}*`,
-      `brand.ilike.*${token}*`,
-      `compatibility.ilike.*${token}*`,
+    const clauses = keywords.flatMap((keyword) => [
+      `name_ar.ilike.*${keyword}*`,
+      `brand.ilike.*${keyword}*`,
+      `compatibility.ilike.*${keyword}*`,
     ]);
     params.set("or", `(${clauses.join(",")})`);
   }
@@ -71,12 +114,33 @@ async function searchProducts(term: string): Promise<ProductRow[]> {
   });
 
   if (!response.ok) throw new Error(`catalog query failed: ${response.status}`);
-  const rows = (await response.json()) as ProductRow[];
+  return (await response.json()) as ProductRow[];
+}
+
+async function searchProducts(term: string): Promise<ProductRow[]> {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
+
+  let categorySlug: string | null = null;
+  const keywords: string[] = [];
+  for (const token of tokenize(term)) {
+    const category = CATEGORY_KEYWORDS[token];
+    if (category) {
+      if (!categorySlug) categorySlug = category;
+      continue;
+    }
+    keywords.push(WORD_ALIASES[token] ?? token);
+  }
+
+  let rows = await queryProducts(keywords, categorySlug);
+  // Nothing matched the words but the section is known: show that section instead.
+  if (rows.length === 0 && keywords.length > 0 && categorySlug) {
+    rows = await queryProducts([], categorySlug);
+  }
 
   // Rows that match more of the customer's words come first; ties keep price order.
   const score = (row: ProductRow) => {
     const haystack = `${row.name_ar ?? ""} ${row.brand ?? ""} ${row.compatibility ?? ""}`.toLowerCase();
-    return tokens.reduce((total, token) => total + (haystack.includes(token) ? 1 : 0), 0);
+    return keywords.reduce((total, keyword) => total + (haystack.includes(keyword) ? 1 : 0), 0);
   };
   return rows.sort((a, b) => score(b) - score(a)).slice(0, 15);
 }
