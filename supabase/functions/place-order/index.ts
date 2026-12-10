@@ -188,6 +188,22 @@ serve(async (req) => {
   if (!governorate) return fail(422, "bad_governorate", "يرجى اختيار المحافظة.");
   if (address.length < 8) return fail(422, "bad_address", "يرجى كتابة العنوان بالتفصيل.");
 
+  // A public endpoint can be hit by a script. Three orders from one phone in ten
+  // minutes is not a customer, it is a loop, and it keeps the order desk clean.
+  const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const recent = await rest(
+    `orders?customer_phone=eq.${encodeURIComponent(phone)}&created_at=gte.${encodeURIComponent(
+      tenMinutesAgo,
+    )}&select=id`,
+  );
+  if (recent.ok && Array.isArray(recent.body) && recent.body.length >= 3) {
+    return fail(
+      429,
+      "too_many_orders",
+      "وصلنا أكتر من طلب من الرقم ده دلوقتي. جرّب تاني بعد شوية أو كلمنا على واتساب.",
+    );
+  }
+
   const parsed = parseLines(payload.items);
   if ("error" in parsed) return fail(422, "bad_cart", parsed.error);
   const lines = parsed;
