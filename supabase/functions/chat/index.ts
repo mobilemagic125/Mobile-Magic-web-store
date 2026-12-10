@@ -24,29 +24,44 @@ interface ProductRow {
   compatibility: string | null;
 }
 
-function sanitizeTerm(text: string): string {
+const STOP_WORDS = new Set([
+  "عايز", "عاوز", "عايزة", "عاوزة", "عندك", "عندكم", "بكام", "كام", "سعر", "أسعار", "اسعار",
+  "من", "في", "على", "عن", "ايه", "إيه", "هل", "لو", "ممكن", "محتاج", "محتاجة", "يا", "و",
+  "او", "أو", "ده", "دي", "بس", "مع", "فيه", "فيها", "قولي", "قولى", "بتبيع", "بتبيعوا",
+  "ازيك", "إزيك", "مرحبا", "سلام", "ازاي", "إزاي", "بتعمل", "اكون", "يكون",
+  "price", "prices", "how", "much", "do", "you", "have", "the", "for", "with", "and",
+  "or", "is", "are", "want", "need", "in", "on", "me", "my", "your", "what",
+]);
+
+/** Split what the customer typed into searchable words. */
+function tokenize(text: string): string[] {
   return text
-    .replace(/[,()*\\%_]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 40);
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(" ")
+    .filter((word) => word.length >= 2 && !STOP_WORDS.has(word))
+    .slice(0, 8);
 }
 
 async function searchProducts(term: string): Promise<ProductRow[]> {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
 
+  const tokens = tokenize(term);
+
   const params = new URLSearchParams();
   params.set("select", "sku,name_ar,brand,price_egp,compare_price_egp,stock,compatibility");
   params.set("is_active", "not.is.false");
-  if (term) {
-    // `*` is PostgREST's alias for `%` inside like/ilike patterns.
-    params.set(
-      "or",
-      `(name_ar.ilike.*${term}*,brand.ilike.*${term}*,compatibility.ilike.*${term}*)`,
-    );
+  if (tokens.length > 0) {
+    // Any word the customer typed may match; `*` is PostgREST's alias for `%`.
+    const clauses = tokens.flatMap((token) => [
+      `name_ar.ilike.*${token}*`,
+      `brand.ilike.*${token}*`,
+      `compatibility.ilike.*${token}*`,
+    ]);
+    params.set("or", `(${clauses.join(",")})`);
   }
   params.set("order", "price_egp.asc");
-  params.set("limit", "25");
+  params.set("limit", "60");
 
   const response = await fetch(`${SUPABASE_URL}/rest/v1/products?${params.toString()}`, {
     headers: {
@@ -56,7 +71,14 @@ async function searchProducts(term: string): Promise<ProductRow[]> {
   });
 
   if (!response.ok) throw new Error(`catalog query failed: ${response.status}`);
-  return (await response.json()) as ProductRow[];
+  const rows = (await response.json()) as ProductRow[];
+
+  // Rows that match more of the customer's words come first; ties keep price order.
+  const score = (row: ProductRow) => {
+    const haystack = `${row.name_ar ?? ""} ${row.brand ?? ""} ${row.compatibility ?? ""}`.toLowerCase();
+    return tokens.reduce((total, token) => total + (haystack.includes(token) ? 1 : 0), 0);
+  };
+  return rows.sort((a, b) => score(b) - score(a)).slice(0, 15);
 }
 
 function formatCatalog(rows: ProductRow[]): string {
@@ -115,7 +137,7 @@ serve(async (req) => {
     const lastUserMessage = [...(messages ?? [])]
       .reverse()
       .find((message: { role: string }) => message.role === "user");
-    const term = sanitizeTerm(String(lastUserMessage?.content ?? ""));
+    const term = String(lastUserMessage?.content ?? "");
 
     let catalog = "تعذر تحميل الكتالوج الآن.";
     try {
