@@ -1,0 +1,44 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        env:
+          VITE_SUPABASE_URL: https://ahvpdqwhfcpppetuemyq.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_gjIHwg3BvEpa_5jF51ld8w_vlUKtGFo
+          VITE_SITE_URL: https://mobile-magic-store.pages.dev
+        run: pnpm run build
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: bd62b0ff9852c24663bd36ffe3f95bc4
+        run: npx --yes wrangler@4 pages deploy dist --project-name mobile-magic-store --branch main
