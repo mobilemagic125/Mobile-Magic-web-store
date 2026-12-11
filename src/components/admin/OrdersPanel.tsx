@@ -4,12 +4,22 @@ import {
   CheckCircle2,
   MessageCircle,
   Phone,
+  Printer,
   RefreshCw,
+  Search,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/catalog";
 import { toast } from "sonner";
+import OrderDetail from "@/components/admin/OrderDetail";
+import {
+  filterOrders,
+  ORDER_RANGES,
+  type OrderRange,
+  type OrderRow,
+} from "@/lib/orders-desk";
 
 /**
  * Orders as they arrived, newest first.
@@ -32,32 +42,6 @@ const STATUS_STYLES: Record<string, string> = {
   fulfilled: "bg-emerald-100 text-emerald-800 border-emerald-200",
   canceled: "bg-rose-100 text-rose-800 border-rose-200",
 };
-
-interface OrderItemRow {
-  id: number;
-  sku: string;
-  name_snapshot: string;
-  quantity: number;
-  unit_price_egp: number;
-}
-
-interface OrderRow {
-  id: string;
-  reference: string;
-  status: string;
-  payment_method: string;
-  customer_name: string;
-  customer_phone: string;
-  alt_phone: string | null;
-  governorate: string | null;
-  address: string;
-  notes: string | null;
-  subtotal_egp: number;
-  shipping_egp: number;
-  total_egp: number;
-  created_at: string;
-  order_items: OrderItemRow[];
-}
 
 function formatWhen(value: string): string {
   const date = new Date(value);
@@ -86,6 +70,9 @@ const OrdersPanel = ({ onChanged }: Props) => {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [term, setTerm] = useState("");
+  const [range, setRange] = useState<OrderRange>("all");
+  const [openOrder, setOpenOrder] = useState<OrderRow | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
@@ -132,8 +119,8 @@ const OrdersPanel = ({ onChanged }: Props) => {
   };
 
   const filtered = useMemo(
-    () => (statusFilter === "all" ? orders : orders.filter((o) => o.status === statusFilter)),
-    [orders, statusFilter],
+    () => filterOrders(orders, { term, range, status: statusFilter }),
+    [orders, term, range, statusFilter],
   );
 
   const counts = useMemo(() => {
@@ -144,6 +131,46 @@ const OrdersPanel = ({ onChanged }: Props) => {
 
   return (
     <div>
+      <div className="relative mb-3">
+        <Search
+          size={16}
+          className="absolute top-1/2 -translate-y-1/2 right-3.5 text-muted-foreground"
+        />
+        <input
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="ابحث برقم الطلب أو التليفون أو الاسم"
+          className="w-full min-h-[48px] border border-border rounded-xl pr-10 pl-10 bg-card outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+        />
+        {term && (
+          <button
+            type="button"
+            onClick={() => setTerm("")}
+            aria-label="مسح البحث"
+            className="absolute top-1/2 -translate-y-1/2 left-3 text-muted-foreground"
+          >
+            <X size={16} />
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2 mb-3">
+        {ORDER_RANGES.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => setRange(option.id)}
+            className={`h-8 px-3 rounded-full text-[11px] font-extrabold border transition ${
+              range === option.id
+                ? "bg-foreground text-background border-foreground"
+                : "bg-card text-foreground border-border"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex flex-wrap gap-2">
           {[
@@ -187,9 +214,13 @@ const OrdersPanel = ({ onChanged }: Props) => {
       {!loadError && !loading && filtered.length === 0 && (
         <div className="bg-card border border-border rounded-2xl p-8 text-center">
           <ShieldAlert size={28} className="mx-auto text-muted-foreground mb-3" />
-          <p className="text-sm font-bold text-foreground">مفيش طلبات هنا لسه</p>
+          <p className="text-sm font-bold text-foreground">
+            {orders.length > 0 ? "مفيش طلب بالبحث ده" : "مفيش طلبات هنا لسه"}
+          </p>
           <p className="text-xs text-muted-foreground mt-1">
-            أي طلب يتأكد من صفحة الدفع هيظهر هنا فوراً.
+            {orders.length > 0
+              ? "جرّب رقم تليفون أو رقم طلب تاني، أو وسّع المدة."
+              : "أي طلب يتأكد من صفحة الدفع هيظهر هنا فوراً."}
           </p>
         </div>
       )}
@@ -290,6 +321,14 @@ const OrdersPanel = ({ onChanged }: Props) => {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOpenOrder(order)}
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold"
+                  >
+                    <Printer size={13} />
+                    تفاصيل وطباعة
+                  </button>
                   <BadgeCheck size={16} className="text-muted-foreground" />
                   <select
                     value={order.status}
@@ -310,6 +349,10 @@ const OrdersPanel = ({ onChanged }: Props) => {
           );
         })}
       </div>
+
+      {openOrder && (
+        <OrderDetail order={openOrder} onClose={() => setOpenOrder(null)} />
+      )}
 
       {orders.length > 0 && (
         <p className="text-center text-xs text-muted-foreground mt-6 flex items-center justify-center gap-1.5">

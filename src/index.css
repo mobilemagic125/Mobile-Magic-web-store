@@ -165,3 +165,24 @@
     }
   }
 }
+
+/* Printing an order from the desk: only the order sheet goes on the page. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #print-order,
+  #print-order * {
+    visibility: visible;
+  }
+  #print-order {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    background: #fff;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
