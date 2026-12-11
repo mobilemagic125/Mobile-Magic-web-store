@@ -10,6 +10,7 @@ import {
   RefreshCw,
   ShoppingBag,
   Store,
+  Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/catalog";
@@ -18,6 +19,7 @@ import CategoriesPanel from "@/components/admin/CategoriesPanel";
 import OrdersPanel from "@/components/admin/OrdersPanel";
 import ProductsPanel from "@/components/admin/ProductsPanel";
 import SalesPanel from "@/components/admin/SalesPanel";
+import ShippingPanel from "@/components/admin/ShippingPanel";
 import { DeskError, fetchDeskSummary, type DeskSummary } from "@/lib/desk-api";
 
 /**
@@ -29,13 +31,14 @@ import { DeskError, fetchDeskSummary, type DeskSummary } from "@/lib/desk-api";
  * whose email is the shop owner's.
  */
 
-type Tab = "orders" | "products" | "categories" | "sales";
+type Tab = "orders" | "products" | "categories" | "sales" | "shipping";
 
 const TABS: { id: Tab; label: string; icon: typeof ClipboardList }[] = [
   { id: "orders", label: "الطلبات", icon: ClipboardList },
   { id: "products", label: "المنتجات", icon: Package },
   { id: "categories", label: "الأقسام", icon: FolderTree },
   { id: "sales", label: "الأرقام", icon: BarChart3 },
+  { id: "shipping", label: "الشحن", icon: Truck },
 ];
 
 function SummaryStrip({
@@ -292,6 +295,7 @@ const Admin = () => {
         )}
         {tab === "categories" && <CategoriesPanel onChanged={() => void loadSummary()} />}
         {tab === "sales" && <SalesPanel />}
+        {tab === "shipping" && <ShippingPanel />}
       </div>
     </div>
   );
