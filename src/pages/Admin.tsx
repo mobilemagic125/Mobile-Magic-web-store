@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ClipboardList,
+  FolderTree,
   LogOut,
   Package,
   RefreshCw,
@@ -12,6 +13,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/catalog";
 import SEO from "@/components/SEO";
+import CategoriesPanel from "@/components/admin/CategoriesPanel";
 import OrdersPanel from "@/components/admin/OrdersPanel";
 import ProductsPanel from "@/components/admin/ProductsPanel";
 import { DeskError, fetchDeskSummary, type DeskSummary } from "@/lib/desk-api";
@@ -25,11 +27,12 @@ import { DeskError, fetchDeskSummary, type DeskSummary } from "@/lib/desk-api";
  * whose email is the shop owner's.
  */
 
-type Tab = "orders" | "products";
+type Tab = "orders" | "products" | "categories";
 
 const TABS: { id: Tab; label: string; icon: typeof ClipboardList }[] = [
   { id: "orders", label: "الطلبات", icon: ClipboardList },
   { id: "products", label: "المنتجات", icon: Package },
+  { id: "categories", label: "الأقسام", icon: FolderTree },
 ];
 
 function SummaryStrip({
@@ -280,11 +283,11 @@ const Admin = () => {
           </span>
         </div>
 
-        {tab === "orders" ? (
-          <OrdersPanel onChanged={() => void loadSummary()} />
-        ) : (
+        {tab === "orders" && <OrdersPanel onChanged={() => void loadSummary()} />}
+        {tab === "products" && (
           <ProductsPanel summary={summary} onChanged={() => void loadSummary()} />
         )}
+        {tab === "categories" && <CategoriesPanel onChanged={() => void loadSummary()} />}
       </div>
     </div>
   );

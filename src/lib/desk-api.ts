@@ -324,3 +324,115 @@ export async function saveProductImageOrder(
     if (error) throw new DeskError(friendlyError(error));
   }
 }
+
+/** One category as the desk edits it, with how many products sit inside. */
+export interface DeskCategoryRow {
+  slug: string;
+  name_ar: string;
+  sort_order: number;
+  is_hidden: boolean;
+  products: number;
+}
+
+export async function fetchDeskCategoriesDetailed(): Promise<DeskCategoryRow[]> {
+  const { data, error } = await supabase
+    .from("categories")
+    .select("slug,name_ar,sort_order,is_hidden")
+    .order("sort_order", { ascending: true });
+  if (error) throw new DeskError(friendlyError(error));
+  const rows = (data ?? []) as { slug: string; name_ar: string; sort_order: number | null; is_hidden: boolean | null }[];
+
+  const counts: Record<string, number> = {};
+  await Promise.all(
+    rows.map(async (row) => {
+      const { count } = await supabase
+        .from("products")
+        .select("sku", { count: "exact", head: true })
+        .eq("category_slug", row.slug);
+      counts[row.slug] = count ?? 0;
+    }),
+  );
+
+  return rows.map((row) => ({
+    slug: row.slug,
+    name_ar: row.name_ar,
+    sort_order: row.sort_order ?? 0,
+    is_hidden: row.is_hidden === true,
+    products: counts[row.slug] ?? 0,
+  }));
+}
+
+/** A code for a new category that the shop can use in its links. */
+export function makeCategorySlug(now: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `cat-${String(now.getFullYear() % 100)}${pad(now.getMonth() + 1)}${pad(
+    now.getDate(),
+  )}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+}
+
+export async function createCategory(name: string): Promise<void> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new DeskError("اسم القسم مطلوب.");
+
+  const { data: last } = await supabase
+    .from("categories")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const nextOrder = Number((last as { sort_order?: number } | null)?.sort_order ?? 0) + 1;
+
+  const { error } = await supabase
+    .from("categories")
+    .insert({ slug: makeCategorySlug(), name_ar: trimmed, sort_order: nextOrder, is_hidden: false });
+  if (error) throw new DeskError(friendlyError(error));
+}
+
+export async function renameCategory(slug: string, name: string): Promise<void> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new DeskError("اسم القسم مطلوب.");
+  const { data, error } = await supabase
+    .from("categories")
+    .update({ name_ar: trimmed })
+    .eq("slug", slug)
+    .select("slug")
+    .maybeSingle();
+  if (error) throw new DeskError(friendlyError(error));
+  if (!data) throw new DeskError(NOT_ALLOWED);
+}
+
+export async function setCategoryHidden(slug: string, hidden: boolean): Promise<void> {
+  const { data, error } = await supabase
+    .from("categories")
+    .update({ is_hidden: hidden })
+    .eq("slug", slug)
+    .select("slug")
+    .maybeSingle();
+  if (error) throw new DeskError(friendlyError(error));
+  if (!data) throw new DeskError(NOT_ALLOWED);
+}
+
+export async function saveCategoryOrder(order: { slug: string; sort_order: number }[]): Promise<void> {
+  for (let index = 0; index < order.length; index += 1) {
+    const row = order[index];
+    if (row.sort_order === index + 1) continue;
+    const { error } = await supabase
+      .from("categories")
+      .update({ sort_order: index + 1 })
+      .eq("slug", row.slug);
+    if (error) throw new DeskError(friendlyError(error));
+  }
+}
+
+export async function deleteCategory(slug: string): Promise<void> {
+  const { count, error: countError } = await supabase
+    .from("products")
+    .select("sku", { count: "exact", head: true })
+    .eq("category_slug", slug);
+  if (countError) throw new DeskError(friendlyError(countError));
+  if ((count ?? 0) > 0) {
+    throw new DeskError("القسم فيه منتجات، انقلها لقسم تاني أو اخفيه بدل الحذف.");
+  }
+  const { error } = await supabase.from("categories").delete().eq("slug", slug);
+  if (error) throw new DeskError(friendlyError(error));
+}

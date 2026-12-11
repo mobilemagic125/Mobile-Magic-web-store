@@ -156,11 +156,13 @@ export async function fetchCategories(): Promise<Category[]> {
   ensureConfigured();
   const { data, error } = await supabase
     .from("categories")
-    .select("slug, name_ar, sort_order")
+    .select("slug, name_ar, sort_order, is_hidden")
     .order("sort_order", { ascending: true });
 
   if (error) throw new CatalogError(friendlyError(error.message));
-  return (data ?? []).map((row) => mapCategoryRow(row as CategoryRow));
+  return (data ?? [])
+    .filter((row) => !(row as { is_hidden?: boolean | null }).is_hidden)
+    .map((row) => mapCategoryRow(row as CategoryRow));
 }
 
 /** One cheap head-only count per category, used for the sidebar and home page. */

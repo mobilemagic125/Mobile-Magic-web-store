@@ -107,16 +107,19 @@ export type Database = {
           slug: string
           name_ar: string | null
           sort_order: number | null
+          is_hidden: boolean
         }
         Insert: {
           slug: string
           name_ar?: string | null
           sort_order?: number | null
+          is_hidden?: boolean
         }
         Update: {
           slug?: string
           name_ar?: string | null
           sort_order?: number | null
+          is_hidden?: boolean
         }
         Relationships: []
       }
