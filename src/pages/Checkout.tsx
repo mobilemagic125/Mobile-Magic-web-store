@@ -143,7 +143,7 @@ const Checkout = () => {
       customerName: customer.name,
       phone: customer.phone,
       altPhone: customer.alt_phone,
-      governorateName: customer.governorate,
+      governorateName: governorateName(customer.governorate),
       deliveryEstimate: selectedGov?.deliveryEstimate ?? "2 - 5 أيام عمل",
       address: customer.address,
       notes: customer.notes,
