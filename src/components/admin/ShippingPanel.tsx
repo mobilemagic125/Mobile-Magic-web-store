@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Save, Truck } from "lucide-react";
+import { Loader2, Save, SaveAll, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { EGYPT_GOVERNORATES } from "@/lib/catalog";
@@ -24,6 +24,7 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [savingAll, setSavingAll] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -50,6 +51,48 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const changedIds = useMemo(
+    () =>
+      Object.keys(draft).filter((id) => {
+        const row = rows[id];
+        if (!row) return false;
+        return draft[id] !== (row.fee_egp === null ? "" : String(row.fee_egp));
+      }),
+    [draft, rows],
+  );
+
+  const saveAll = async () => {
+    const payload: { governorate_id: string; fee_egp: number | null; is_active: boolean }[] = [];
+    for (const id of changedIds) {
+      const raw = (draft[id] ?? "").trim();
+      if (raw === "") {
+        payload.push({ governorate_id: id, fee_egp: null, is_active: rows[id].is_active });
+        continue;
+      }
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        toast.error("فيه سعر مش رقم. راجعه وحاول تاني.");
+        return;
+      }
+      payload.push({
+        governorate_id: id,
+        fee_egp: Math.round(parsed * 100) / 100,
+        is_active: rows[id].is_active,
+      });
+    }
+    if (payload.length === 0) return;
+    setSavingAll(true);
+    const { error } = await supabase.from("shipping_rates").upsert(payload);
+    setSavingAll(false);
+    if (error) {
+      toast.error("تعذر حفظ الأسعار.");
+      return;
+    }
+    toast.success(`اتحفظ ${payload.length} سعر.`);
+    await load();
+    onChanged?.();
+  };
 
   const missing = useMemo(
     () => EGYPT_GOVERNORATES.filter((g) => rows[g.id] && rows[g.id].fee_egp === null).length,
@@ -110,6 +153,15 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
             {missing} محافظة لسه من غير سعر.
           </p>
         )}
+        <button
+          type="button"
+          onClick={() => void saveAll()}
+          disabled={changedIds.length === 0 || savingAll}
+          className="mt-3 w-full min-h-[44px] rounded-xl bg-primary text-primary-foreground font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-40"
+        >
+          {savingAll ? <Loader2 size={15} className="animate-spin" /> : <SaveAll size={15} />}
+          {changedIds.length > 0 ? `حفظ الكل (${changedIds.length})` : "حفظ الكل"}
+        </button>
       </div>
 
       <div className="bg-card border border-border rounded-2xl overflow-hidden">

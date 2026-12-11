@@ -68,6 +68,11 @@ function SummaryStrip({
           <span className="text-xl font-black text-amber-600 tabular-price">
             {summary?.pendingOrders ?? "—"}
           </span>
+          {(summary?.unpricedShipping ?? 0) > 0 && (
+            <span className="block text-[11px] font-bold text-amber-700 mt-0.5">
+              منهم {summary?.unpricedShipping} شحنهم بيتأكد
+            </span>
+          )}
         </div>
         <div className="bg-card border border-border rounded-2xl p-3.5">
           <span className="text-xs text-muted-foreground block">منتجات خلصت</span>

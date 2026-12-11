@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBag, Trash2, Minus, Plus, Truck, ArrowLeft, Sparkles } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
-import { calculateShipping, formatPrice } from "@/lib/catalog";
+import { formatPrice } from "@/lib/catalog";
 import {
   Sheet,
   SheetContent,
@@ -24,8 +24,6 @@ const CartDrawer = () => {
   } = useCart();
   const navigate = useNavigate();
 
-  const shipping = calculateShipping(totalPrice);
-  const grandTotal = totalPrice + shipping.cost;
 
   const handleCheckout = () => {
     closeCart();
@@ -58,37 +56,14 @@ const CartDrawer = () => {
           </SheetDescription>
         </SheetHeader>
 
-        {/* Free Shipping Progress Banner */}
+        {/* The shipping price depends on the governorate, so the cart shows the
+            goods only and says where the fee comes from. */}
         {items.length > 0 && (
           <div className="px-5 py-3 bg-background border-b border-border">
-            {shipping.isFree ? (
-              <div className="flex items-center gap-2 text-xs font-bold text-success">
-                <Truck size={16} className="flex-shrink-0" />
-                <span>مبروك! طلبك مؤهل للشحن المجاني</span>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                  <span className="text-foreground flex items-center gap-1.5">
-                    <Truck size={14} className="text-primary" />
-                    أضف بقيمة{" "}
-                    <span className="text-primary tabular-price">
-                      {formatPrice(shipping.remainingForFree)}
-                    </span>{" "}
-                    للشحن المجاني
-                  </span>
-                  <span className="text-muted-foreground tabular-price">
-                    {shipping.progressPercent}%
-                  </span>
-                </div>
-                <div className="h-2 w-full bg-border rounded-full overflow-hidden">
-                  <div
-                    className="h-full gradient-brand rounded-full transition-all duration-300"
-                    style={{ width: `${shipping.progressPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
+            <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+              <Truck size={15} className="flex-shrink-0 text-primary" />
+              <span>الشحن بيتحدد حسب المحافظة في صفحة إتمام الطلب</span>
+            </div>
           </div>
         )}
 
@@ -207,19 +182,13 @@ const CartDrawer = () => {
                   </span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>تكلفة الشحن</span>
-                  <span
-                    className={`font-bold tabular-price ${
-                      shipping.isFree ? "text-success" : "text-foreground"
-                    }`}
-                  >
-                    {shipping.isFree ? "مجاناً" : formatPrice(shipping.cost)}
-                  </span>
+                  <span>الشحن</span>
+                  <span className="font-bold text-foreground">حسب المحافظة</span>
                 </div>
                 <div className="flex justify-between items-baseline pt-2 border-t border-border">
-                  <span className="font-bold text-foreground">الإجمالي</span>
+                  <span className="font-bold text-foreground">إجمالي المنتجات</span>
                   <span className="font-black text-xl text-primary tabular-price">
-                    {formatPrice(grandTotal)}
+                    {formatPrice(totalPrice)}
                   </span>
                 </div>
               </div>

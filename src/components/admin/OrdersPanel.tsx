@@ -313,8 +313,14 @@ const OrdersPanel = ({ onChanged }: Props) => {
 
               <div className="border-t border-border mt-3 pt-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-xs text-muted-foreground tabular-price">
-                  مجموع المنتجات {formatPrice(itemTotal)} · الشحن{" "}
-                  {Number(order.shipping_egp) === 0 ? "مجاني" : formatPrice(Number(order.shipping_egp))}{" "}
+                  مجموع المنتجات {formatPrice(itemTotal)} ·{" "}
+                  {order.shipping_egp === null || order.shipping_egp === undefined ? (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 font-black text-amber-700">
+                      الشحن يتأكد مع المتجر
+                    </span>
+                  ) : (
+                    <>الشحن {formatPrice(Number(order.shipping_egp))}</>
+                  )}{" "}
                   ·{" "}
                   <span className="text-sm font-black text-primary">
                     {formatPrice(Number(order.total_egp))}

@@ -17,6 +17,8 @@ export interface DeskSummary {
   zeroStock: number;
   lowStock: number;
   lowThreshold: number;
+  /** Orders accepted while their governorate had no shipping rate. */
+  unpricedShipping: number;
 }
 
 export interface DeskProduct {
@@ -85,6 +87,11 @@ export async function fetchDeskSummary(): Promise<DeskSummary> {
   const { data, error } = await supabase.rpc("desk_summary");
   if (error) throw new DeskError(friendlyError(error));
   const raw = (data ?? {}) as Record<string, unknown>;
+  const { count: unpricedShipping } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .is("shipping_egp", null)
+    .neq("status", "canceled");
   return {
     todayOrders: toNumber(raw.today_orders),
     todayValue: toNumber(raw.today_value),
@@ -93,6 +100,7 @@ export async function fetchDeskSummary(): Promise<DeskSummary> {
     zeroStock: toNumber(raw.zero_stock),
     lowStock: toNumber(raw.low_stock),
     lowThreshold: toNumber(raw.low_threshold) || 5,
+    unpricedShipping: unpricedShipping ?? 0,
   };
 }
 

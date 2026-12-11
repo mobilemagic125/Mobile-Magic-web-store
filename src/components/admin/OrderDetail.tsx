@@ -155,14 +155,20 @@ const OrderDetail = ({ order, onClose }: Props) => {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">الشحن</span>
-              <span className="tabular-price font-bold">
-                {Number(order.shipping_egp) === 0
-                  ? "مجاني"
-                  : formatPrice(Number(order.shipping_egp))}
-              </span>
+              {order.shipping_egp === null || order.shipping_egp === undefined ? (
+                <span className="font-black text-amber-700">يتأكد مع المتجر</span>
+              ) : (
+                <span className="tabular-price font-bold">
+                  {formatPrice(Number(order.shipping_egp))}
+                </span>
+              )}
             </div>
             <div className="flex items-center justify-between text-base pt-1 border-t border-border">
-              <span className="font-black">الإجمالي</span>
+              <span className="font-black">
+                {order.shipping_egp === null || order.shipping_egp === undefined
+                  ? "إجمالي المنتجات (قبل الشحن)"
+                  : "الإجمالي"}
+              </span>
               <span className="tabular-price font-black text-primary">
                 {formatPrice(Number(order.total_egp))}
               </span>

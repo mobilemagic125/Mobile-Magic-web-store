@@ -14,8 +14,6 @@ export const STORE_CONFIG = {
   tagline: "كل اللي موبايلك محتاجه",
   whatsappNumber: "201001266115",
   whatsappDisplay: "0100 126 6115",
-  freeShippingThreshold: 500,
-  standardShippingFee: 50,
   currency: "ج.م",
   social: {
     facebook: "https://www.facebook.com/mobilemagic74",
@@ -56,7 +54,8 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
   { id: "aswan", name: "أسوان", deliveryEstimate: "3 - 5 أيام عمل" },
   { id: "red-sea", name: "البحر الأحمر", deliveryEstimate: "3 - 5 أيام عمل" },
   { id: "matrouh", name: "مطروح", deliveryEstimate: "3 - 5 أيام عمل" },
-  { id: "sinai", name: "شمال وجنوب سيناء", deliveryEstimate: "3 - 5 أيام عمل" },
+  { id: "north-sinai", name: "شمال سيناء", deliveryEstimate: "3 - 5 أيام عمل" },
+  { id: "south-sinai", name: "جنوب سيناء", deliveryEstimate: "3 - 5 أيام عمل" },
   { id: "new-valley", name: "الوادي الجديد", deliveryEstimate: "4 - 5 أيام عمل" },
 ];
 
@@ -133,15 +132,42 @@ export function getProductSpecs(product: Product, categoryLabel: string): Produc
   return specs;
 }
 
-export function calculateShipping(subtotal: number) {
-  const isFree = subtotal >= STORE_CONFIG.freeShippingThreshold;
-  const cost = subtotal === 0 || isFree ? 0 : STORE_CONFIG.standardShippingFee;
-  const remainingForFree = Math.max(0, STORE_CONFIG.freeShippingThreshold - subtotal);
-  const progressPercent = Math.min(
-    100,
-    Math.round((subtotal / STORE_CONFIG.freeShippingThreshold) * 100),
-  );
-  return { isFree, cost, remainingForFree, progressPercent };
+/**
+ * Governorates the shop no longer offers but old orders still carry, so an
+ * order placed before Sinai was split still shows where it went.
+ */
+const LEGACY_GOVERNORATE_NAMES: Record<string, string> = {
+  sinai: "شمال وجنوب سيناء",
+};
+
+export function governorateName(id: string): string {
+  const found = EGYPT_GOVERNORATES.find((governorate) => governorate.id === id);
+  if (found) return found.name;
+  return LEGACY_GOVERNORATE_NAMES[id] ?? id;
+}
+
+export interface ShippingRate {
+  governorate_id: string;
+  fee_egp: number | null;
+  is_active: boolean;
+}
+
+export type ShippingQuote =
+  /** The owner has priced this governorate. */
+  | { status: "priced"; cost: number }
+  /** No rate, or the owner switched it off: the shop confirms the fee with the customer. */
+  | { status: "unpriced"; cost: null };
+
+/**
+ * The shipping price for a governorate comes from the rate table the owner
+ * fills in. There is no fallback fee: an unpriced governorate is a real state
+ * the customer is told about, never a silent zero and never a default amount.
+ */
+export function shippingForRate(rate: ShippingRate | undefined): ShippingQuote {
+  if (!rate || !rate.is_active || rate.fee_egp === null || rate.fee_egp === undefined) {
+    return { status: "unpriced", cost: null };
+  }
+  return { status: "priced", cost: rate.fee_egp };
 }
 
 export function isValidEgyptPhone(phone: string): boolean {

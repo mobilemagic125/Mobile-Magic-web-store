@@ -121,8 +121,8 @@ vi.mock("@/lib/catalog-api", () => ({
 }));
 
 import {
-  calculateShipping,
   formatPrice,
+  shippingForRate,
   getProductSpecs,
   isPurchasable,
   isValidEgyptPhone,
@@ -258,13 +258,17 @@ describe("Catalog mapping from the database", () => {
   it("keeps the shared text and pricing helpers working", () => {
     expect(normalizeSearchText("أيفون 15")).toBe("ايفون 15");
     expect(formatPrice(1230)).toBe("1,230 ج.م");
-    expect(calculateShipping(300)).toEqual({
-      isFree: false,
-      cost: 50,
-      remainingForFree: 200,
-      progressPercent: 60,
-    });
-    expect(calculateShipping(500).isFree).toBe(true);
+    // The fee is the owner's rate for the governorate, never a built-in number.
+    expect(
+      shippingForRate({ governorate_id: "cairo", fee_egp: 65, is_active: true }),
+    ).toEqual({ status: "priced", cost: 65 });
+    expect(
+      shippingForRate({ governorate_id: "cairo", fee_egp: null, is_active: true }),
+    ).toEqual({ status: "unpriced", cost: null });
+    expect(
+      shippingForRate({ governorate_id: "cairo", fee_egp: 65, is_active: false }),
+    ).toEqual({ status: "unpriced", cost: null });
+    expect(shippingForRate(undefined)).toEqual({ status: "unpriced", cost: null });
     expect(isValidEgyptPhone("01001266115")).toBe(true);
     expect(isValidEgyptPhone("01312345678")).toBe(false);
   });
@@ -430,8 +434,10 @@ describe("Storefront UI against the live data layer", () => {
       "/checkout",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /تأكيد الطلب الآن/ }));
-    expect(screen.getByText(/يرجى كتابة الاسم بالكامل/)).toBeInTheDocument();
+    // Without a governorate the order cannot be confirmed at all: the shipping
+    // price comes from that governorate's rate.
+    const blocked = screen.getByRole("button", { name: /اختر المحافظة الأول/ });
+    expect(blocked).toBeDisabled();
 
     fillCheckoutForm();
     fireEvent.click(screen.getByRole("button", { name: /تأكيد الطلب الآن/ }));

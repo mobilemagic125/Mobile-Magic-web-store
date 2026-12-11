@@ -1,5 +1,4 @@
 import { Truck, ShieldCheck, Headphones, Banknote } from "lucide-react";
-import { STORE_CONFIG } from "@/lib/catalog";
 
 const pillars = [
   {
@@ -10,7 +9,7 @@ const pillars = [
   {
     icon: Truck,
     title: "شحن سريع لكل مصر",
-    subtitle: `مجاني للطلبات فوق ${STORE_CONFIG.freeShippingThreshold} ج.م`,
+    subtitle: "سعر الشحن حسب المحافظة، بيظهر قبل تأكيد الطلب",
   },
   {
     icon: ShieldCheck,

@@ -86,9 +86,9 @@ const HeroSection = () => {
             <div>
               <div className="text-xl sm:text-2xl font-black text-white tabular-price flex items-center gap-1.5">
                 <Truck size={18} className="text-secondary hidden sm:inline" />
-                +{STORE_CONFIG.freeShippingThreshold}
+                24-48
               </div>
-              <div className="text-xs text-white/70 font-medium mt-0.5">ج.م شحن مجاني</div>
+              <div className="text-xs text-white/70 font-medium mt-0.5">ساعة توصيل في القاهرة والجيزة</div>
             </div>
           </div>
         </div>

@@ -87,7 +87,7 @@ const Header = () => {
           <div className="flex items-center gap-4 sm:gap-6 flex-wrap justify-center">
             <span className="inline-flex items-center gap-1.5">
               <Truck size={14} className="text-secondary" />
-              شحن مجاني للطلبات فوق {STORE_CONFIG.freeShippingThreshold} ج.م
+              شحن لكل محافظة بسعر شركة الشحن
             </span>
             <span className="hidden sm:inline text-white/25">|</span>
             <span className="inline-flex items-center gap-1.5">

@@ -17,12 +17,13 @@ import {
 import { useCart, type CartItem } from "@/contexts/CartContext";
 import {
   EGYPT_GOVERNORATES,
-  STORE_CONFIG,
-  calculateShipping,
   formatPrice,
+  governorateName,
   isValidEgyptPhone,
   buildWhatsAppUrl,
+  shippingForRate,
 } from "@/lib/catalog";
+import { useShippingRates } from "@/hooks/useShippingRates";
 import SEO from "@/components/SEO";
 import { toast } from "sonner";
 import { placeOrder, createCheckoutToken } from "@/lib/orders-api";
@@ -40,7 +41,8 @@ interface SubmittedOrder {
   notes: string;
   items: CartItem[];
   subtotal: number;
-  shippingCost: number;
+  /** null when the governorate has no rate yet: settled with the shop. */
+  shippingCost: number | null;
   total: number;
   createdAt: string;
   /** False when the server never got the order and the customer only has WhatsApp. */
@@ -71,9 +73,10 @@ const Checkout = () => {
   // One token per checkout, reused on retry so the same order cannot be saved twice.
   const clientTokenRef = useRef<string>(createCheckoutToken());
 
+  const { rates: shippingRates } = useShippingRates();
   const selectedGov = EGYPT_GOVERNORATES.find((g) => g.id === governorateId);
-  const shipping = calculateShipping(totalPrice);
-  const finalTotal = totalPrice + shipping.cost;
+  const shipping = shippingForRate(shippingRates?.[governorateId]);
+  const finalTotal = totalPrice + (shipping.cost ?? 0);
 
   const validate = () => {
     const nextErrors: Record<string, string> = {};
@@ -110,7 +113,7 @@ const Checkout = () => {
       name: fullName.trim(),
       phone: phone.trim(),
       alt_phone: altPhone.trim(),
-      governorate: selectedGov?.name ?? governorateId,
+      governorate: governorateId,
       address: address.trim(),
       notes: notes.trim(),
     };
@@ -146,7 +149,7 @@ const Checkout = () => {
       notes: customer.notes,
       items: [...items],
       subtotal: serverTotals ? serverTotals.subtotal : totalPrice,
-      shippingCost: serverTotals ? serverTotals.shipping : shipping.cost,
+      shippingCost: serverTotals ? (serverTotals.shipping ?? null) : shipping.cost,
       total: serverTotals ? serverTotals.total : finalTotal,
       createdAt: new Date().toISOString(),
       recorded,
@@ -193,7 +196,9 @@ const Checkout = () => {
       `المنتجات:`,
       orderLines,
       ``,
-      `الشحن: ${submittedOrder.shippingCost === 0 ? "مجاني" : formatPrice(submittedOrder.shippingCost)}`,
+      submittedOrder.shippingCost === null
+        ? `الشحن: يتأكد مع المتجر`
+        : `الشحن: ${formatPrice(submittedOrder.shippingCost)}`,
       `الإجمالي (الدفع عند الاستلام): ${formatPrice(submittedOrder.total)}`,
     ]
       .filter(Boolean)
@@ -294,8 +299,18 @@ const Checkout = () => {
               ))}
             </div>
 
+            {submittedOrder.shippingCost === null && (
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs font-bold text-amber-700 leading-relaxed">
+                الشحن بيتأكد مع المتجر بعد الطلب، وبنكلمك على رقمك لتأكيده قبل الشحن. إجمالي
+                المنتجات اللي فوق مش شامل الشحن.
+              </div>
+            )}
             <div className="border-t border-border pt-3 flex items-center justify-between font-black text-lg text-primary">
-              <span>الإجمالي عند الاستلام</span>
+              <span>
+                {submittedOrder.shippingCost === null
+                  ? "إجمالي المنتجات"
+                  : "الإجمالي عند الاستلام"}
+              </span>
               <span className="tabular-price">{formatPrice(submittedOrder.total)}</span>
             </div>
           </div>
@@ -430,27 +445,6 @@ const Checkout = () => {
               ))}
             </div>
 
-            {/* Free Shipping Progress */}
-            {shipping.isFree ? (
-              <div className="bg-success/10 border border-success/20 p-3 rounded-xl mb-4 flex items-center gap-2 text-xs font-bold text-success">
-                <Truck size={16} className="flex-shrink-0" />
-                <span>طلبك مؤهل للشحن المجاني!</span>
-              </div>
-            ) : (
-              <div className="bg-primary/5 border border-primary/15 p-3.5 rounded-xl mb-4">
-                <div className="flex justify-between text-xs font-bold text-primary mb-1.5">
-                  <span>متبقي للشحن المجاني</span>
-                  <span className="tabular-price">{formatPrice(shipping.remainingForFree)}</span>
-                </div>
-                <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-                  <div
-                    className="gradient-brand h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${shipping.progressPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
             {totalSavings > 0 && (
               <div className="flex items-center justify-between text-xs font-bold text-success bg-success/10 px-3 py-2 rounded-lg mb-4">
                 <span className="flex items-center gap-1.5">
@@ -471,12 +465,22 @@ const Checkout = () => {
                 <span>تكلفة الشحن</span>
                 <span
                   className={`font-bold tabular-price ${
-                    shipping.isFree ? "text-success" : "text-foreground"
+                    shipping.status === "priced" ? "text-foreground" : "text-amber-600"
                   }`}
                 >
-                  {shipping.isFree ? "مجاناً" : formatPrice(shipping.cost)}
+                  {shipping.status === "priced"
+                    ? formatPrice(shipping.cost)
+                    : governorateId
+                      ? "هيتأكد مع المتجر"
+                      : "بيتحدد حسب المحافظة"}
                 </span>
               </div>
+              {governorateId && shipping.status === "unpriced" && (
+                <p className="text-xs font-semibold text-amber-600 leading-relaxed">
+                  شحن {governorateName(governorateId)} بيتأكد مع المتجر بعد الطلب، وبنكلمك على
+                  رقمك لتأكيده قبل الشحن.
+                </p>
+              )}
               {selectedGov && (
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>التوصيل المتوقع ({selectedGov.name})</span>
@@ -501,6 +505,37 @@ const Checkout = () => {
           </h2>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div>
+              <label htmlFor="checkout-gov" className="block text-sm font-bold mb-1.5">
+                المحافظة <span className="text-destructive">*</span>
+              </label>
+              <select
+                id="checkout-gov"
+                value={governorateId}
+                onChange={(e) => {
+                  setGovernorateId(e.target.value);
+                  if (errors.governorateId) setErrors((p) => ({ ...p, governorateId: "" }));
+                }}
+                className={`w-full h-12 border rounded-xl px-4 bg-background outline-none transition cursor-pointer ${
+                  errors.governorateId
+                    ? "border-destructive focus:ring-2 focus:ring-destructive/20"
+                    : "border-border focus:border-primary focus:ring-2 focus:ring-primary/15"
+                }`}
+              >
+                <option value="">اختر المحافظة...</option>
+                {EGYPT_GOVERNORATES.map((gov) => (
+                  <option key={gov.id} value={gov.id}>
+                    {gov.name} ({gov.deliveryEstimate})
+                  </option>
+                ))}
+              </select>
+              {errors.governorateId && (
+                <p className="text-xs font-semibold text-destructive mt-1">
+                  {errors.governorateId}
+                </p>
+              )}
+            </div>
+
             <div>
               <label htmlFor="checkout-name" className="block text-sm font-bold mb-1.5">
                 الاسم بالكامل <span className="text-destructive">*</span>
@@ -580,37 +615,6 @@ const Checkout = () => {
             </div>
 
             <div>
-              <label htmlFor="checkout-gov" className="block text-sm font-bold mb-1.5">
-                المحافظة <span className="text-destructive">*</span>
-              </label>
-              <select
-                id="checkout-gov"
-                value={governorateId}
-                onChange={(e) => {
-                  setGovernorateId(e.target.value);
-                  if (errors.governorateId) setErrors((p) => ({ ...p, governorateId: "" }));
-                }}
-                className={`w-full h-12 border rounded-xl px-4 bg-background outline-none transition cursor-pointer ${
-                  errors.governorateId
-                    ? "border-destructive focus:ring-2 focus:ring-destructive/20"
-                    : "border-border focus:border-primary focus:ring-2 focus:ring-primary/15"
-                }`}
-              >
-                <option value="">اختر المحافظة...</option>
-                {EGYPT_GOVERNORATES.map((gov) => (
-                  <option key={gov.id} value={gov.id}>
-                    {gov.name} ({gov.deliveryEstimate})
-                  </option>
-                ))}
-              </select>
-              {errors.governorateId && (
-                <p className="text-xs font-semibold text-destructive mt-1">
-                  {errors.governorateId}
-                </p>
-              )}
-            </div>
-
-            <div>
               <label htmlFor="checkout-address" className="block text-sm font-bold mb-1.5">
                 العنوان بالتفصيل <span className="text-destructive">*</span>
               </label>
@@ -685,14 +689,18 @@ const Checkout = () => {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !governorateId}
               className="w-full min-h-[54px] bg-success hover:bg-success/90 text-success-foreground font-extrabold rounded-xl shadow-lg transition text-base sm:text-lg flex justify-center items-center gap-2 mt-2 disabled:opacity-70"
             >
               <CheckCircle2 size={20} />
               <span>
                 {submitting
                   ? "بيتم تسجيل الطلب..."
-                  : `تأكيد الطلب الآن (${formatPrice(finalTotal)})`}
+                  : !governorateId
+                    ? "اختر المحافظة الأول"
+                    : shipping.status === "priced"
+                      ? `تأكيد الطلب الآن (${formatPrice(finalTotal)})`
+                      : `تأكيد الطلب الآن (${formatPrice(finalTotal)} + الشحن)`}
               </span>
             </button>
           </form>

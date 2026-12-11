@@ -26,7 +26,8 @@ export interface OrderRow {
   address: string;
   notes: string | null;
   subtotal_egp: number;
-  shipping_egp: number;
+  /** null when the governorate had no rate: the fee is settled with the customer. */
+  shipping_egp: number | null;
   total_egp: number;
   created_at: string;
   order_items: OrderItemRow[];

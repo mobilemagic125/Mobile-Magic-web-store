@@ -134,7 +134,7 @@ const Footer = () => {
               </li>
               <li className="flex items-start gap-2.5">
                 <Truck size={17} className="text-secondary mt-0.5 flex-shrink-0" />
-                <span>شحن مجاني للطلبات فوق {STORE_CONFIG.freeShippingThreshold} ج.م</span>
+                <span>الشحن حسب المحافظة بسعر شركة الشحن</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Banknote size={17} className="text-secondary mt-0.5 flex-shrink-0" />

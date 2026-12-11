@@ -130,7 +130,6 @@ const ProductPage = () => {
   const wishlisted = isWishlisted(product.sku);
   const specs = getProductSpecs(product, categoryName(categories, product.category));
   const productUrl = `${getSiteUrl()}/product/${encodeURIComponent(product.sku)}`;
-  const qualifiesFreeShipping = product.price * quantity >= STORE_CONFIG.freeShippingThreshold;
 
   const handleAddToCart = () => {
     if (!purchasable) return;
@@ -426,9 +425,7 @@ const ProductPage = () => {
 
               <span className="inline-flex items-center gap-1.5 text-primary">
                 <Truck size={15} />
-                {qualifiesFreeShipping
-                  ? "مؤهل للشحن المجاني فوراً!"
-                  : `شحن مجاني للطلبات فوق ${STORE_CONFIG.freeShippingThreshold} ج.م`}
+                الشحن حسب المحافظة، وبيتحسب في صفحة إتمام الطلب
               </span>
             </div>
           </div>
@@ -571,9 +568,9 @@ const ProductPage = () => {
               <div>
                 <div className="font-extrabold text-foreground mb-1">مدة وتكلفة الشحن</div>
                 <p>
-                  القاهرة والجيزة خلال 24-48 ساعة عمل، وباقي محافظات مصر خلال 2-5 أيام عمل. الشحن{" "}
-                  <strong className="text-success">مجاني تماماً</strong> للطلبات بقيمة{" "}
-                  {STORE_CONFIG.freeShippingThreshold} ج.م فأكثر (و{STORE_CONFIG.standardShippingFee} ج.م للطلبات الأقل).
+                  القاهرة والجيزة خلال 24-48 ساعة عمل، وباقي محافظات مصر خلال 2-5 أيام عمل. سعر
+                  الشحن بيختلف من محافظة لمحافظة حسب سعر شركة الشحن، وبيظهر في صفحة إتمام الطلب
+                  قبل تأكيد الطلب.
                 </p>
               </div>
             </div>

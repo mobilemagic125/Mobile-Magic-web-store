@@ -21,7 +21,7 @@ async function buildLocalCatalogFallback(query: string): Promise<string> {
     normalized.includes("دفع") ||
     normalized.includes("ضمان")
   ) {
-    return `تفاصيل الشحن والدفع في Mobile Magic:\n• شحن مجاني للطلبات فوق ${STORE_CONFIG.freeShippingThreshold} ج.م (و${STORE_CONFIG.standardShippingFee} ج.م للطلبات الأقل).\n• القاهرة والجيزة خلال 24-48 ساعة، وباقي المحافظات خلال 2-5 أيام عمل.\n• الدفع عند الاستلام (كاش) متاح مع ضمان استبدال حقيقي.`;
+    return `تفاصيل الشحن والدفع في Mobile Magic:\n• الشحن حسب المحافظة بسعر شركة الشحن، وبيظهر في صفحة إتمام الطلب قبل تأكيد الطلب.\n• القاهرة والجيزة خلال 24-48 ساعة، وباقي المحافظات خلال 2-5 أيام عمل.\n• الدفع عند الاستلام (كاش) متاح مع ضمان استبدال حقيقي.`;
   }
 
   try {
