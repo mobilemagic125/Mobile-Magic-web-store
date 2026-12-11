@@ -252,6 +252,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      desk_sales: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       desk_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json

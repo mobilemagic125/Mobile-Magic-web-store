@@ -436,3 +436,35 @@ export async function deleteCategory(slug: string): Promise<void> {
   const { error } = await supabase.from("categories").delete().eq("slug", slug);
   if (error) throw new DeskError(friendlyError(error));
 }
+
+export interface DeskSales {
+  weekOrders: number;
+  weekValue: number;
+  monthOrders: number;
+  monthValue: number;
+  allOrders: number;
+  allValue: number;
+  governorates: { governorate: string; orders: number; value: number }[];
+  topProducts: { sku: string; name: string; quantity: number; value: number }[];
+}
+
+export async function fetchDeskSales(): Promise<DeskSales> {
+  const { data, error } = await supabase.rpc("desk_sales");
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+  return {
+    weekOrders: toNumber(raw.week_orders),
+    weekValue: toNumber(raw.week_value),
+    monthOrders: toNumber(raw.month_orders),
+    monthValue: toNumber(raw.month_value),
+    allOrders: toNumber(raw.all_orders),
+    allValue: toNumber(raw.all_value),
+    governorates: list<{ governorate: string; orders: number; value: number }>(raw.governorates).map(
+      (row) => ({ ...row, orders: toNumber(row.orders), value: toNumber(row.value) }),
+    ),
+    topProducts: list<{ sku: string; name: string; quantity: number; value: number }>(
+      raw.top_products,
+    ).map((row) => ({ ...row, quantity: toNumber(row.quantity), value: toNumber(row.value) })),
+  };
+}
