@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       products: {
         Row: {
+          id: string
           sku: string
           name_ar: string | null
           category_slug: string | null
@@ -30,6 +31,7 @@ export type Database = {
           is_active: boolean | null
         }
         Insert: {
+          id?: string
           sku: string
           name_ar?: string | null
           category_slug?: string | null
@@ -44,6 +46,7 @@ export type Database = {
           is_active?: boolean | null
         }
         Update: {
+          id?: string
           sku?: string
           name_ar?: string | null
           category_slug?: string | null
@@ -57,7 +60,47 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["id"]
+            isOneToOne: false
+            referencedRelation: "product_images"
+            referencedColumns: ["product_id"]
+          },
+        ]
+      }
+      product_images: {
+        Row: {
+          id: string
+          product_id: string
+          url: string | null
+          sort_order: number | null
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          url?: string | null
+          sort_order?: number | null
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          url?: string | null
+          sort_order?: number | null
+          created_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {

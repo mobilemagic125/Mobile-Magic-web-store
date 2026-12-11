@@ -14,6 +14,7 @@ const fixtures = vi.hoisted(() => {
     brand: "",
     productType: "",
     image: "/placeholder.svg",
+    images: ["/placeholder.svg"],
     description: "",
     compatibility: "",
     isActive: true,
@@ -40,6 +41,11 @@ const fixtures = vi.hoisted(() => {
         id: "SAN-32",
         sku: "SAN-32",
         name: "فلاشة SanDisk Ultra Dual Drive 32 جيجا",
+        images: [
+          "/placeholder.svg",
+          "/placeholder.svg?photo=2",
+          "/placeholder.svg?photo=3",
+        ],
         brand: "SanDisk",
         category: "flashdrives",
         price: 320,
@@ -122,7 +128,7 @@ import {
   isValidEgyptPhone,
   normalizeSearchText,
 } from "@/lib/catalog";
-import { mapProductRow, sanitizeSearchTerm } from "@/lib/catalog-mappers";
+import { buildProductImages, mapProductRow, sanitizeSearchTerm } from "@/lib/catalog-mappers";
 import { CartProvider, useCart } from "@/contexts/CartContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
 import Shop from "@/pages/Shop";
@@ -194,6 +200,42 @@ describe("Catalog mapping from the database", () => {
     expect(product.discount).toBe(0);
     expect(product.originalPrice).toBe(0);
     expect(isPurchasable(product)).toBe(false);
+  });
+
+  it("puts the cover first and the gallery in sort order, without duplicates", () => {
+    const images = buildProductImages("https://cdn/cover.jpg", [
+      { url: "https://cdn/3.jpg", sort_order: 3 },
+      { url: "https://cdn/1.jpg", sort_order: 1 },
+      { url: "https://cdn/cover.jpg", sort_order: 2 },
+      { url: null, sort_order: 4 },
+    ]);
+
+    expect(images).toEqual(["https://cdn/cover.jpg", "https://cdn/1.jpg", "https://cdn/3.jpg"]);
+  });
+
+  it("leaves a single-image product exactly as it was", () => {
+    const row = {
+      sku: "SINGLE-1",
+      name_ar: "منتج بصورة واحدة",
+      category_slug: "cases",
+      product_type: null,
+      brand: null,
+      price_egp: 100,
+      compare_price_egp: null,
+      stock: 5,
+      compatibility: null,
+      description_ar: null,
+      image_url: "https://cdn/only.jpg",
+      is_active: true,
+    };
+
+    const product = mapProductRow(row);
+    expect(product.images).toEqual(["https://cdn/only.jpg"]);
+    expect(product.image).toBe("https://cdn/only.jpg");
+
+    const empty = mapProductRow({ ...row, image_url: null, product_images: [] });
+    expect(empty.images).toEqual(["/placeholder.svg"]);
+    expect(empty.image).toBe("/placeholder.svg");
   });
 
   it("strips PostgREST filter syntax out of the search term", () => {
@@ -310,6 +352,36 @@ describe("Storefront UI against the live data layer", () => {
     expect(screen.queryByText(/تم بيع/)).not.toBeInTheDocument();
     expect(screen.queryByText(/تقييم/)).not.toBeInTheDocument();
     expect(screen.getAllByText("أضف إلى السلة").length).toBeGreaterThan(0);
+  });
+
+  it("shows a thumbnail strip only when a product has more than one image", async () => {
+    const { unmount } = renderWithProviders(
+      <Routes>
+        <Route path="/product/:id" element={<ProductPage />} />
+      </Routes>,
+      "/product/SAN-32",
+    );
+
+    await screen.findByRole("heading", { level: 1, name: /SanDisk/ });
+    const thumbs = screen.getAllByRole("button", { name: /عرض الصورة/ });
+    expect(thumbs).toHaveLength(3);
+
+    const mainImage = screen.getAllByRole("img", { name: /SanDisk/ })[0] as HTMLImageElement;
+    expect(mainImage.getAttribute("src")).toBe("/placeholder.svg");
+
+    fireEvent.click(thumbs[1]);
+    expect(mainImage.getAttribute("src")).toBe("/placeholder.svg?photo=2");
+    unmount();
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/product/:id" element={<ProductPage />} />
+      </Routes>,
+      "/product/ANK-C1",
+    );
+
+    await screen.findByRole("heading", { level: 1, name: /أنكر/ });
+    expect(screen.queryAllByRole("button", { name: /عرض الصورة/ })).toHaveLength(0);
   });
 
   it("shows a not-found state for an unknown SKU", async () => {

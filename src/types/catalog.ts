@@ -22,6 +22,8 @@ export interface Product {
   /** Discount percentage derived from price and compare price, 0 when there is none. */
   discount: number;
   image: string;
+  /** Cover image first, then any gallery images in their stored order. */
+  images: string[];
   description: string;
   compatibility: string;
   stock: number;
@@ -61,8 +63,15 @@ export interface ProductPageResult {
   page: number;
 }
 
-/** Row shape of `public.products`. */
+/** Row shape of `public.product_images`. */
+export interface ProductImageRow {
+  url: string | null;
+  sort_order: number | null;
+}
+
+/** Row shape of `public.products`, optionally with its gallery embedded. */
 export interface ProductRow {
+  id?: string;
   sku: string;
   name_ar: string | null;
   category_slug: string | null;
@@ -75,6 +84,7 @@ export interface ProductRow {
   description_ar: string | null;
   image_url: string | null;
   is_active: boolean | null;
+  product_images?: ProductImageRow[] | null;
 }
 
 /** Row shape of `public.categories`. */

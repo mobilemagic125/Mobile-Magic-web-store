@@ -48,12 +48,14 @@ const ProductPage = () => {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(0);
 
   // Reset local state cleanly when switching between products
   useEffect(() => {
     setQuantity(1);
     setAdded(false);
     setZoomOpen(false);
+    setSelectedImage(0);
   }, [id]);
 
   if (isLoading) {
@@ -117,6 +119,8 @@ const ProductPage = () => {
     );
   }
 
+  const galleryImages = product.images.length > 0 ? product.images : [product.image];
+  const activeImage = galleryImages[Math.min(selectedImage, galleryImages.length - 1)];
   const saved = Math.max(0, product.originalPrice - product.price);
   const priceMissing = product.price <= 0;
   const purchasable = isPurchasable(product);
@@ -308,7 +312,7 @@ const ProductPage = () => {
               className="w-full h-full flex items-center justify-center cursor-zoom-in"
             >
               <img
-                src={product.image}
+                src={activeImage}
                 alt={product.name}
                 width={540}
                 height={540}
@@ -326,6 +330,32 @@ const ProductPage = () => {
               <span>تكبير</span>
             </button>
           </div>
+
+          {galleryImages.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto hide-scrollbar mt-4">
+              {galleryImages.map((img, idx) => (
+                <button
+                  type="button"
+                  key={`${img}-${idx}`}
+                  onClick={() => setSelectedImage(idx)}
+                  aria-label={`عرض الصورة ${idx + 1} من ${galleryImages.length}`}
+                  aria-current={selectedImage === idx}
+                  className={`w-20 h-20 rounded-xl p-2 bg-white flex-shrink-0 transition ${
+                    selectedImage === idx
+                      ? "border-2 border-primary shadow-sm"
+                      : "border border-border hover:border-primary/50 opacity-75"
+                  }`}
+                >
+                  <img
+                    src={img}
+                    className="w-full h-full object-contain"
+                    alt=""
+                    loading="lazy"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Product Details Column */}
@@ -638,7 +668,7 @@ const ProductPage = () => {
             className="bg-white rounded-3xl p-6 max-w-2xl w-full max-h-[85vh] flex items-center justify-center shadow-2xl"
           >
             <img
-              src={product.image}
+              src={activeImage}
               alt={product.name}
               className="max-h-[72vh] w-auto object-contain"
             />

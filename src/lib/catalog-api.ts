@@ -143,9 +143,13 @@ export async function fetchProductBySku(sku: string): Promise<Product | null> {
   const clean = (sku ?? "").trim();
   if (!clean) return null;
 
-  const { data, error } = await supabase.from("products").select("*").eq("sku", clean).maybeSingle();
+  const { data, error } = await supabase
+    .from("products")
+    .select("*, product_images(url, sort_order)")
+    .eq("sku", clean)
+    .maybeSingle();
   if (error) throw new CatalogError(friendlyError(error.message));
-  return data ? mapProductRow(data as ProductRow) : null;
+  return data ? mapProductRow(data as unknown as ProductRow) : null;
 }
 
 export async function fetchCategories(): Promise<Category[]> {

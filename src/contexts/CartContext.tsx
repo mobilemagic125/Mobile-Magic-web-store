@@ -50,6 +50,10 @@ function sanitizeStoredProduct(value: unknown): Product | null {
   const price = Number(candidate.price);
   const originalPrice = Number(candidate.originalPrice);
   const stock = Number(candidate.stock);
+  const image = typeof candidate.image === "string" ? candidate.image : "/placeholder.svg";
+  const images = Array.isArray(candidate.images)
+    ? candidate.images.filter((url): url is string => typeof url === "string" && url.length > 0)
+    : [];
 
   return {
     id: candidate.sku,
@@ -61,7 +65,8 @@ function sanitizeStoredProduct(value: unknown): Product | null {
     price: Number.isFinite(price) ? price : 0,
     originalPrice: Number.isFinite(originalPrice) ? originalPrice : Number.isFinite(price) ? price : 0,
     discount: Number.isFinite(Number(candidate.discount)) ? Number(candidate.discount) : 0,
-    image: typeof candidate.image === "string" ? candidate.image : "/placeholder.svg",
+    image,
+    images: images.length > 0 ? images : [image],
     description: typeof candidate.description === "string" ? candidate.description : "",
     compatibility: typeof candidate.compatibility === "string" ? candidate.compatibility : "",
     stock: Number.isFinite(stock) ? stock : 0,
