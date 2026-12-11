@@ -15,6 +15,11 @@ import chargerImg from "@/assets/products/charger.png";
 import sandiskFlashImg from "@/assets/products/sandisk-flash.png";
 import handsfreeImg from "@/assets/products/handsfree.png";
 import phoneHolderImg from "@/assets/products/phone-holder.png";
+import cameraLensImg from "@/assets/products/camera-lens-protectors.png";
+import holderStandImg from "@/assets/products/holders-stands.png";
+import lightingImg from "@/assets/products/lighting-photo.png";
+import watchImg from "@/assets/products/watches-accessories.png";
+import miscAccessoryImg from "@/assets/products/accessories-other.png";
 
 export interface CategoryVisual {
   image: string;
@@ -24,6 +29,15 @@ export interface CategoryVisual {
 export const PLACEHOLDER_PRODUCT_IMAGE = "/placeholder.svg";
 
 const VISUALS_BY_SLUG: Record<string, CategoryVisual> = {
+  // The slugs the shop actually uses, keyed directly so a category never falls
+  // back to a placeholder because its Arabic name happens to be spelled
+  // differently from an old one.
+  "camera-lens-protectors": { image: cameraLensImg, tagline: "حماية لعدسة الكاميرا" },
+  "holders-stands": { image: holderStandImg, tagline: "حوامل وستاندات ثابتة" },
+  "lighting-photo": { image: lightingImg, tagline: "إضاءة للتصوير والفيديو" },
+  "watches-accessories": { image: watchImg, tagline: "ساعات ذكية وأحزمة" },
+  "accessories-other": { image: miscAccessoryImg, tagline: "كل الإكسسوارات المتنوعة" },
+  "repair-tools": { image: PLACEHOLDER_PRODUCT_IMAGE, tagline: "أدوات التصليح والأغشية" },
   cases: { image: glitterCaseImg, tagline: "حماية وأناقة لكل الموبايلات" },
   powerbanks: { image: powerbankImg, tagline: "طاقة وشحن سريع طوال اليوم" },
   earbuds: { image: headphonesImg, tagline: "صوت نقي وعزل ضوضاء" },
