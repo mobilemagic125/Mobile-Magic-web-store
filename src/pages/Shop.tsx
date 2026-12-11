@@ -115,6 +115,19 @@ const Shop = () => {
   );
   const total = data?.pages[0]?.total ?? null;
 
+  // The per-category numbers are the whole shop's totals, so they only make
+  // sense when nothing but the category is narrowing the page. With a price or
+  // search filter on, they are hidden instead of disagreeing with the result.
+  const showCategoryCounts =
+    !dealsOnly &&
+    !wishlistOnly &&
+    minPrice === null &&
+    maxPrice === null &&
+    !searchQuery.trim();
+  const allProductsCount = categoryCounts
+    ? Object.values(categoryCounts).reduce((sum, n) => sum + (n ?? 0), 0)
+    : null;
+
   const activeFilterCount =
     (activeCategory !== "all" ? 1 : 0) +
     (dealsOnly ? 1 : 0) +
@@ -185,7 +198,7 @@ const Shop = () => {
           >
             <span>كل المنتجات</span>
             <span className="text-xs opacity-80 tabular-price">
-              {typeof total === "number" ? total : ""}
+              {showCategoryCounts && allProductsCount !== null ? allProductsCount : ""}
             </span>
           </button>
           {categories.map((cat) => {
@@ -203,7 +216,7 @@ const Shop = () => {
               >
                 <span>{cat.name}</span>
                 <span className="text-xs opacity-80 tabular-price">
-                  {categoryCounts ? (categoryCounts[cat.id] ?? 0) : ""}
+                  {showCategoryCounts && categoryCounts ? (categoryCounts[cat.id] ?? 0) : ""}
                 </span>
               </button>
             );

@@ -11,9 +11,9 @@ import earbudsImg from "@/assets/products/earbuds.png";
 import clearCaseImg from "@/assets/products/clear-case.png";
 
 const COLLECTION_SLUGS = {
-  power: ["chargers", "powerbanks", "cables"],
-  audio: ["earbuds", "handsfree"],
-  protection: ["cases", "screens"],
+  power: ["chargers", "power-banks", "cables-adapters"],
+  audio: ["audio"],
+  protection: ["mobile-cases", "screen-protectors"],
 };
 
 const FeaturedCollections = () => {
@@ -37,7 +37,7 @@ const FeaturedCollections = () => {
       title: "الشحن السريع والطاقة",
       subtitle: "باور بانك وشواحن GaN وكابلات أصلية تشحن موبايلك بأمان",
       price: startingFrom(COLLECTION_SLUGS.power),
-      to: "/shop?category=powerbanks",
+      to: "/shop?category=power-banks",
       image: powerbankImg,
       icon: Zap,
       accent: "from-blue-600/10 to-cyan-500/10 border-blue-200/70",
@@ -46,7 +46,7 @@ const FeaturedCollections = () => {
       title: "عالم الصوتيات والسماعات",
       subtitle: "سماعات بلوتوث لاسلكية وعزل ضوضاء وهاند فري لصوت نقي",
       price: startingFrom(COLLECTION_SLUGS.audio),
-      to: "/shop?category=earbuds",
+      to: "/shop?category=audio",
       image: earbudsImg,
       icon: Headphones,
       accent: "from-indigo-600/10 to-sky-500/10 border-indigo-200/70",
@@ -55,7 +55,7 @@ const FeaturedCollections = () => {
       title: "حماية كاملة لموبايلك",
       subtitle: "جرابات MagSafe و 3D كاندي واسكرينات زجاج مقوى 9H",
       price: startingFrom(COLLECTION_SLUGS.protection),
-      to: "/shop?category=cases",
+      to: "/shop?category=mobile-cases",
       image: clearCaseImg,
       icon: Shield,
       accent: "from-cyan-600/10 to-emerald-500/10 border-emerald-200/70",
