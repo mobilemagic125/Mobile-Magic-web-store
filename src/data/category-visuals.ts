@@ -20,6 +20,7 @@ import holderStandImg from "@/assets/products/holders-stands.png";
 import lightingImg from "@/assets/products/lighting-photo.png";
 import watchImg from "@/assets/products/watches-accessories.png";
 import miscAccessoryImg from "@/assets/products/accessories-other.png";
+import repairToolsImg from "@/assets/products/repair-tools.png";
 
 export interface CategoryVisual {
   image: string;
@@ -37,7 +38,7 @@ const VISUALS_BY_SLUG: Record<string, CategoryVisual> = {
   "lighting-photo": { image: lightingImg, tagline: "إضاءة للتصوير والفيديو" },
   "watches-accessories": { image: watchImg, tagline: "ساعات ذكية وأحزمة" },
   "accessories-other": { image: miscAccessoryImg, tagline: "كل الإكسسوارات المتنوعة" },
-  "repair-tools": { image: PLACEHOLDER_PRODUCT_IMAGE, tagline: "أدوات التصليح والأغشية" },
+  "repair-tools": { image: repairToolsImg, tagline: "أدوات التصليح والأغشية" },
   cases: { image: glitterCaseImg, tagline: "حماية وأناقة لكل الموبايلات" },
   powerbanks: { image: powerbankImg, tagline: "طاقة وشحن سريع طوال اليوم" },
   earbuds: { image: headphonesImg, tagline: "صوت نقي وعزل ضوضاء" },
