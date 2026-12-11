@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   checkNewProduct,
+  draftFromProduct,
   EMPTY_NEW_PRODUCT,
   makeSku,
   parseStockInput,
@@ -86,5 +87,27 @@ describe("the create-product form", () => {
     expect(parseStockInput("40")).toBe(40);
     expect(parseStockInput("4.5")).toBeNull();
     expect(parseStockInput("")).toBeNull();
+  });
+
+  it("fills a copy from an existing product, leaving the discount blank", () => {
+    const draft = draftFromProduct({
+      sku: "X0022VTIHJ",
+      name_ar: "Bump Silicon TPU",
+      brand: "Apple",
+      product_type: "جراب",
+      category_slug: "mobile-cases",
+      stock: 4,
+      price_egp: 120,
+      image_url: "https://cdn/cover.jpg",
+      description_ar: "جراب",
+      is_active: true,
+    });
+
+    expect(draft.name).toBe("Bump Silicon TPU - نسخة");
+    expect(draft.categorySlug).toBe("mobile-cases");
+    expect(draft.price).toBe("120");
+    expect(draft.comparePrice).toBe("");
+    expect(draft.stock).toBe("4");
+    expect(checkNewProduct(draft, "MM-1", null).value?.is_active).toBe(true);
   });
 });

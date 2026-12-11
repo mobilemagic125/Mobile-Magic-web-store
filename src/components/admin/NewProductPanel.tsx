@@ -22,6 +22,10 @@ import {
 interface Props {
   onClose: () => void;
   onCreated: (sku: string) => void;
+  /** Filled in when the owner copies an existing product. */
+  initial?: NewProductDraft;
+  initialCoverUrl?: string | null;
+  initialGalleryUrls?: string[];
 }
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -35,13 +39,19 @@ const FIELD_CLASS =
   "w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 /** A product the owner types in himself, from a phone, in Arabic. */
-const NewProductPanel = ({ onClose, onCreated }: Props) => {
-  const [draft, setDraft] = useState<NewProductDraft>(EMPTY_NEW_PRODUCT);
+const NewProductPanel = ({
+  onClose,
+  onCreated,
+  initial,
+  initialCoverUrl,
+  initialGalleryUrls = [],
+}: Props) => {
+  const [draft, setDraft] = useState<NewProductDraft>(initial ?? EMPTY_NEW_PRODUCT);
   const [errors, setErrors] = useState<NewProductErrors>({});
   const [categories, setCategories] = useState<DeskCategory[]>([]);
   const [categoriesError, setCategoriesError] = useState("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [coverPreview, setCoverPreview] = useState("");
+  const [coverPreview, setCoverPreview] = useState(initialCoverUrl ?? "");
   const [gallery, setGallery] = useState<{ file: File; preview: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [stage, setStage] = useState("");
@@ -120,16 +130,18 @@ const NewProductPanel = ({ onClose, onCreated }: Props) => {
         setStage("بنرفع الصورة الأساسية...");
         const coverUrl = await uploadProductImage(sku, coverFile);
         payload = { ...payload, image_url: coverUrl };
+      } else if (initialCoverUrl) {
+        payload = { ...payload, image_url: initialCoverUrl };
       }
 
       setStage("بنحفظ المنتج...");
       const created = await createProduct(payload);
 
-      if (gallery.length > 0) {
-        setStage(`بنرفع صور المعرض (${gallery.length})...`);
-        const urls: string[] = [];
+      if (gallery.length > 0 || initialGalleryUrls.length > 0) {
+        setStage(`بنحفظ صور المعرض (${gallery.length + initialGalleryUrls.length})...`);
+        const urls: string[] = [...initialGalleryUrls];
         for (let index = 0; index < gallery.length; index += 1) {
-          urls.push(await uploadGalleryImage(sku, gallery[index].file, index + 1));
+          urls.push(await uploadGalleryImage(sku, gallery[index].file, urls.length + 1));
         }
         await addProductImages(created.id, urls);
       }
@@ -149,7 +161,9 @@ const NewProductPanel = ({ onClose, onCreated }: Props) => {
       <div className="bg-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-border max-h-[92vh] overflow-y-auto">
         <div className="sticky top-0 bg-card border-b border-border px-5 py-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-black text-foreground">منتج جديد</h2>
+            <h2 className="text-base font-black text-foreground">
+              {initial ? "نسخة من منتج" : "منتج جديد"}
+            </h2>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               بيتحفظ على طول وبيظهر في المتجر.
             </p>

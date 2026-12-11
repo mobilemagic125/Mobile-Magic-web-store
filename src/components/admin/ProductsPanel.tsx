@@ -5,10 +5,12 @@ import {
   EyeOff,
   History,
   ImagePlus,
+  Copy,
   Package,
   Pencil,
   Plus,
   Search,
+  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -17,11 +19,15 @@ import { formatPrice } from "@/lib/catalog";
 import { PLACEHOLDER_PRODUCT_IMAGE } from "@/data/category-visuals";
 import { stockLevel, stockLabel } from "@/lib/stock";
 import { checkProductDraft, type ProductDraft } from "@/lib/product-edit";
+import { draftFromProduct } from "@/lib/product-create";
 import NewProductPanel from "@/components/admin/NewProductPanel";
 import {
   addProductImagesBySku,
+  deleteProduct,
   deleteProductImage,
   DeskError,
+  saveProductImageOrder,
+  setProductCover,
   fetchProductChanges,
   fetchProductImages,
   uploadGalleryImage,
@@ -61,9 +67,10 @@ interface EditorProps {
   product: DeskProduct;
   onClose: () => void;
   onSaved: () => void;
+  onCopy: (product: DeskProduct) => void;
 }
 
-const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
+const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
   const [draft, setDraft] = useState<ProductDraft>({
     name: product.name_ar ?? "",
     price: product.price_egp != null ? String(product.price_egp) : "",
@@ -111,6 +118,54 @@ const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
       onSaved();
     } catch (error) {
       toast.error(errorText(error, "تعذر رفع الصور."));
+    } finally {
+      setGalleryBusy(false);
+    }
+  };
+
+  const moveGalleryPhoto = async (index: number, delta: number) => {
+    const next = [...gallery];
+    const target = index + delta;
+    if (target < 0 || target >= next.length) return;
+    const [row] = next.splice(index, 1);
+    next.splice(target, 0, row);
+    setGallery(next);
+    setGalleryBusy(true);
+    try {
+      await saveProductImageOrder(next);
+    } catch (error) {
+      toast.error(errorText(error, "تعذر ترتيب الصور."));
+      await loadGallery();
+    } finally {
+      setGalleryBusy(false);
+    }
+  };
+
+  const makeCover = async (photo: DeskProductImage) => {
+    if (!photo.url) return;
+    setGalleryBusy(true);
+    try {
+      await setProductCover(product.sku, photo.url);
+      toast.success("الصورة بقت هي الأساسية في المتجر.");
+      onSaved();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر تغيير الصورة الأساسية."));
+    } finally {
+      setGalleryBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    const label = product.name_ar ?? product.sku;
+    if (!window.confirm(`حذف "${label}" نهائي؟ الطلبات القديمة مش هتتأثر.`)) return;
+    setGalleryBusy(true);
+    try {
+      await deleteProduct(product.sku);
+      toast.success("المنتج اتحذف.");
+      onClose();
+      onSaved();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر حذف المنتج."));
     } finally {
       setGalleryBusy(false);
     }
@@ -204,14 +259,33 @@ const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
               {product.sku}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="إغلاق"
-            className="w-9 h-9 rounded-xl border border-border flex items-center justify-center"
-          >
-            <X size={16} />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onCopy(product)}
+              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border border-border text-xs font-bold"
+            >
+              <Copy size={13} />
+              نسخ
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDelete()}
+              disabled={galleryBusy}
+              aria-label="حذف المنتج"
+              className="w-9 h-9 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center disabled:opacity-60"
+            >
+              <Trash2 size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="إغلاق"
+              className="w-9 h-9 rounded-xl border border-border flex items-center justify-center"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="px-5 py-4 space-y-4">
@@ -365,22 +439,53 @@ const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
             </div>
             {gallery.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {gallery.map((photo) => (
-                  <div key={photo.id} className="relative">
-                    <img
-                      src={photo.url ?? PLACEHOLDER_PRODUCT_IMAGE}
-                      alt=""
-                      className="w-14 h-14 rounded-xl object-cover bg-muted border border-border"
-                    />
-                    <button
-                      type="button"
-                      aria-label="شيل الصورة من المعرض"
-                      onClick={() => void removeGalleryPhoto(photo.id)}
-                      disabled={galleryBusy}
-                      className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-destructive text-white flex items-center justify-center disabled:opacity-60"
-                    >
-                      <Trash2 size={12} />
-                    </button>
+                {gallery.map((photo, index) => (
+                  <div key={photo.id} className="flex flex-col items-center gap-1">
+                    <div className="relative">
+                      <img
+                        src={photo.url ?? PLACEHOLDER_PRODUCT_IMAGE}
+                        alt=""
+                        className="w-14 h-14 rounded-xl object-cover bg-muted border border-border"
+                      />
+                      <button
+                        type="button"
+                        aria-label="شيل الصورة من المعرض"
+                        onClick={() => void removeGalleryPhoto(photo.id)}
+                        disabled={galleryBusy}
+                        className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-destructive text-white flex items-center justify-center disabled:opacity-60"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label="قدّم الصورة"
+                        onClick={() => void moveGalleryPhoto(index, -1)}
+                        disabled={galleryBusy || index === 0}
+                        className="w-6 h-6 rounded-lg border border-border flex items-center justify-center text-[11px] disabled:opacity-40"
+                      >
+                        ›
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="خليها الصورة الأساسية"
+                        onClick={() => void makeCover(photo)}
+                        disabled={galleryBusy}
+                        className="w-6 h-6 rounded-lg border border-border flex items-center justify-center disabled:opacity-40"
+                      >
+                        <Star size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="أخّر الصورة"
+                        onClick={() => void moveGalleryPhoto(index, 1)}
+                        disabled={galleryBusy || index === gallery.length - 1}
+                        className="w-6 h-6 rounded-lg border border-border flex items-center justify-center text-[11px] disabled:opacity-40"
+                      >
+                        ‹
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -453,6 +558,27 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingSku, setSavingSku] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [copying, setCopying] = useState<{
+    draft: ReturnType<typeof draftFromProduct>;
+    coverUrl: string | null;
+    galleryUrls: string[];
+  } | null>(null);
+
+  const startCopy = useCallback(async (product: DeskProduct) => {
+    let galleryUrls: string[] = [];
+    try {
+      const photos = await fetchProductImages(product.sku);
+      galleryUrls = photos.map((photo) => photo.url).filter((url): url is string => Boolean(url));
+    } catch {
+      galleryUrls = [];
+    }
+    setEditingSku(null);
+    setCopying({
+      draft: draftFromProduct(product),
+      coverUrl: product.image_url,
+      galleryUrls,
+    });
+  }, []);
 
   const load = useCallback(async (searchTerm: string) => {
     setLoading(true);
@@ -679,9 +805,25 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
         />
       )}
 
+      {copying && (
+        <NewProductPanel
+          initial={copying.draft}
+          initialCoverUrl={copying.coverUrl}
+          initialGalleryUrls={copying.galleryUrls}
+          onClose={() => setCopying(null)}
+          onCreated={() => {
+            setCopying(null);
+            setTerm("");
+            void load("");
+            onChanged();
+          }}
+        />
+      )}
+
       {editing && (
         <ProductEditor
           product={editing}
+          onCopy={(product) => void startCopy(product)}
           onClose={() => setEditingSku(null)}
           onSaved={() => {
             void load(term);

@@ -5,6 +5,7 @@
  * own. The database checks the important ones again before it saves anything.
  */
 import { parsePriceInput } from "./product-edit";
+import type { DeskProduct } from "./desk-api";
 
 export interface NewProductDraft {
   name: string;
@@ -127,5 +128,20 @@ export function checkNewProduct(
       is_active: true,
     },
     errors: {},
+  };
+}
+
+/** Fills the create form from an existing product, for "copy this product". */
+export function draftFromProduct(product: DeskProduct): NewProductDraft {
+  return {
+    name: `${product.name_ar ?? ""} - نسخة`.trim(),
+    categorySlug: product.category_slug ?? "",
+    brand: product.brand ?? "",
+    productType: product.product_type ?? "",
+    price: product.price_egp != null ? String(product.price_egp) : "",
+    comparePrice: "",
+    stock: String(product.stock ?? 0),
+    description: product.description_ar ?? "",
+    compatibility: "",
   };
 }

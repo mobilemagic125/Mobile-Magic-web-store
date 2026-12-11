@@ -276,3 +276,51 @@ export async function uploadGalleryImage(
   const { data } = supabase.storage.from("product-images").getPublicUrl(path);
   return data.publicUrl;
 }
+
+/** Deletes a product and the gallery rows that hang off it. */
+export async function deleteProduct(sku: string): Promise<void> {
+  const { data: product, error: readError } = await supabase
+    .from("products")
+    .select("id")
+    .eq("sku", sku)
+    .maybeSingle();
+  if (readError) throw new DeskError(friendlyError(readError));
+  if (!product) throw new DeskError(NOT_ALLOWED);
+  const productId = (product as { id: string }).id;
+
+  const { error: imagesError } = await supabase
+    .from("product_images")
+    .delete()
+    .eq("product_id", productId);
+  if (imagesError) throw new DeskError(friendlyError(imagesError));
+
+  const { error } = await supabase.from("products").delete().eq("id", productId);
+  if (error) throw new DeskError(friendlyError(error));
+}
+
+/** Makes one of the gallery photos the cover the shop shows first. */
+export async function setProductCover(sku: string, url: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("products")
+    .update({ image_url: url })
+    .eq("sku", sku)
+    .select("sku")
+    .maybeSingle();
+  if (error) throw new DeskError(friendlyError(error));
+  if (!data) throw new DeskError(NOT_ALLOWED);
+}
+
+/** Rewrites the gallery order to the given sequence of photo ids. */
+export async function saveProductImageOrder(
+  order: { id: string; sort_order: number | null }[],
+): Promise<void> {
+  for (let index = 0; index < order.length; index += 1) {
+    const row = order[index];
+    if (row.sort_order === index + 1) continue;
+    const { error } = await supabase
+      .from("product_images")
+      .update({ sort_order: index + 1 })
+      .eq("id", row.id);
+    if (error) throw new DeskError(friendlyError(error));
+  }
+}
