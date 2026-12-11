@@ -7,6 +7,7 @@
  * only what the desk needs; writing goes to the columns the owner was granted.
  */
 import { supabase } from "@/integrations/supabase/client";
+import type { NewProductPayload } from "@/lib/product-create";
 
 export interface DeskSummary {
   todayOrders: number;
@@ -59,6 +60,8 @@ function friendlyError(error: { message?: string } | null | undefined): string {
   if (/price cannot be negative/i.test(message)) return "السعر ما ينفعش يكون أقل من صفر.";
   if (/stock cannot be negative/i.test(message)) return "الكمية ما ينفعش تكون أقل من صفر.";
   if (/image must be a URL/i.test(message)) return "لينك الصورة لازم يبدأ بـ http أو https.";
+  if (/duplicate key|unique constraint/i.test(message)) return "الكود ده مستخدم قبل كده. جرّب تحفظ تاني.";
+  if (/category/i.test(message) && /foreign key/i.test(message)) return "القسم اللي اخترته مش موجود. اختار قسم تاني.";
   if (/failed to fetch|networkerror|network error/i.test(message)) return "مفيش اتصال بالسيرفر. جرّب تاني.";
   return message ? `تعذر الحفظ: ${message}` : RETRY;
 }
@@ -159,6 +162,113 @@ export async function uploadProductImage(sku: string, file: File): Promise<strin
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "") || "jpg";
   const path = `${sku}-${Date.now()}.${extension}`;
+  const { error } = await supabase.storage
+    .from("product-images")
+    .upload(path, file, { upsert: false, contentType: file.type || undefined });
+  if (error) throw new DeskError(friendlyError(error));
+  const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+/** The categories the shop uses, for the picker in the create form. */
+export interface DeskCategory {
+  slug: string;
+  name_ar: string;
+}
+
+export async function fetchDeskCategories(): Promise<DeskCategory[]> {
+  const { data, error } = await supabase
+    .from("categories")
+    .select("slug,name_ar,sort_order")
+    .order("sort_order", { ascending: true });
+  if (error) throw new DeskError(friendlyError(error));
+  return ((data ?? []) as DeskCategory[]).filter((row) => Boolean(row.slug));
+}
+
+/** Creates the product row and returns the id the gallery rows hang off. */
+export async function createProduct(
+  payload: NewProductPayload,
+): Promise<{ id: string; sku: string }> {
+  const { data, error } = await supabase
+    .from("products")
+    .insert(payload)
+    .select("id,sku")
+    .maybeSingle();
+  if (error) throw new DeskError(friendlyError(error));
+  if (!data) throw new DeskError(NOT_ALLOWED);
+  return data as { id: string; sku: string };
+}
+
+export interface DeskProductImage {
+  id: string;
+  url: string | null;
+  sort_order: number | null;
+}
+
+/** The extra photos of one product, cover excluded, in the order the shop uses. */
+export async function fetchProductImages(sku: string): Promise<DeskProductImage[]> {
+  const { data: product, error: productError } = await supabase
+    .from("products")
+    .select("id")
+    .eq("sku", sku)
+    .maybeSingle();
+  if (productError) throw new DeskError(friendlyError(productError));
+  if (!product) return [];
+
+  const { data, error } = await supabase
+    .from("product_images")
+    .select("id,url,sort_order")
+    .eq("product_id", (product as { id: string }).id)
+    .order("sort_order", { ascending: true });
+  if (error) throw new DeskError(friendlyError(error));
+  return ((data ?? []) as DeskProductImage[]).filter((row) => Boolean(row.url));
+}
+
+export async function addProductImages(productId: string, urls: string[]): Promise<void> {
+  if (urls.length === 0) return;
+  const { error } = await supabase.from("product_images").insert(
+    urls.map((url, index) => ({ product_id: productId, url, sort_order: index + 1 })),
+  );
+  if (error) throw new DeskError(friendlyError(error));
+}
+
+export async function addProductImagesBySku(sku: string, urls: string[]): Promise<void> {
+  if (urls.length === 0) return;
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("id")
+    .eq("sku", sku)
+    .maybeSingle();
+  if (error) throw new DeskError(friendlyError(error));
+  if (!product) throw new DeskError(NOT_ALLOWED);
+
+  const existing = await fetchProductImages(sku);
+  const nextOrder =
+    existing.reduce((highest, row) => Math.max(highest, row.sort_order ?? 0), 0) + 1;
+  const { error: insertError } = await supabase.from("product_images").insert(
+    urls.map((url, index) => ({
+      product_id: (product as { id: string }).id,
+      url,
+      sort_order: nextOrder + index,
+    })),
+  );
+  if (insertError) throw new DeskError(friendlyError(insertError));
+}
+
+export async function deleteProductImage(id: string): Promise<void> {
+  const { error } = await supabase.from("product_images").delete().eq("id", id);
+  if (error) throw new DeskError(friendlyError(error));
+}
+
+/** Extra photos live beside the cover, one folder per product code. */
+export async function uploadGalleryImage(
+  sku: string,
+  file: File,
+  index: number,
+): Promise<string> {
+  const extension =
+    (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `galleries/${sku}/${index}-${Date.now()}.${extension}`;
   const { error } = await supabase.storage
     .from("product-images")
     .upload(path, file, { upsert: false, contentType: file.type || undefined });

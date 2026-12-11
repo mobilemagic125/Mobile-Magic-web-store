@@ -7,7 +7,9 @@ import {
   ImagePlus,
   Package,
   Pencil,
+  Plus,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,9 +17,15 @@ import { formatPrice } from "@/lib/catalog";
 import { PLACEHOLDER_PRODUCT_IMAGE } from "@/data/category-visuals";
 import { stockLevel, stockLabel } from "@/lib/stock";
 import { checkProductDraft, type ProductDraft } from "@/lib/product-edit";
+import NewProductPanel from "@/components/admin/NewProductPanel";
 import {
+  addProductImagesBySku,
+  deleteProductImage,
   DeskError,
   fetchProductChanges,
+  fetchProductImages,
+  uploadGalleryImage,
+  type DeskProductImage,
   formatWhen,
   saveProductDetails,
   saveProductStock,
@@ -68,7 +76,59 @@ const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
   const [visible, setVisible] = useState(product.is_active);
   const [busyVisibility, setBusyVisibility] = useState(false);
   const [changes, setChanges] = useState<ProductChangeRow[]>([]);
+  const [gallery, setGallery] = useState<DeskProductImage[]>([]);
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const galleryRef = useRef<HTMLInputElement | null>(null);
+
+  const loadGallery = useCallback(async () => {
+    try {
+      setGallery(await fetchProductImages(product.sku));
+    } catch {
+      setGallery([]);
+    }
+  }, [product.sku]);
+
+  useEffect(() => {
+    void loadGallery();
+  }, [loadGallery]);
+
+  const addGalleryPhotos = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setGalleryBusy(true);
+    try {
+      const urls: string[] = [];
+      for (const file of Array.from(files)) {
+        if (file.size > 5 * 1024 * 1024) {
+          toast.error(`الصورة ${file.name} أكبر من 5 ميجا، اتخطت.`);
+          continue;
+        }
+        urls.push(await uploadGalleryImage(product.sku, file, urls.length + 1));
+      }
+      await addProductImagesBySku(product.sku, urls);
+      await loadGallery();
+      toast.success(urls.length === 1 ? "الصورة اتضافت للمعرض." : `${urls.length} صور اتضافت للمعرض.`);
+      onSaved();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر رفع الصور."));
+    } finally {
+      setGalleryBusy(false);
+    }
+  };
+
+  const removeGalleryPhoto = async (id: string) => {
+    setGalleryBusy(true);
+    try {
+      await deleteProductImage(id);
+      await loadGallery();
+      toast.success("الصورة اتشالت من المعرض.");
+      onSaved();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر شيل الصورة."));
+    } finally {
+      setGalleryBusy(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -272,6 +332,61 @@ const ProductEditor = ({ product, onClose, onSaved }: EditorProps) => {
             </div>
           </div>
 
+          <div className="border border-border rounded-2xl p-3.5">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div>
+                <p className="text-sm font-bold">صور المعرض</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {gallery.length > 0
+                    ? `${gallery.length} صورة تحت الصورة الأساسية في صفحة المنتج.`
+                    : "مفيش صور إضافية. الصورة الأساسية بس هي اللي بتظهر."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => galleryRef.current?.click()}
+                disabled={galleryBusy}
+                className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-border bg-background text-xs font-bold disabled:opacity-60"
+              >
+                <Plus size={14} />
+                أضف صور
+              </button>
+              <input
+                ref={galleryRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void addGalleryPhotos(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+            {gallery.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {gallery.map((photo) => (
+                  <div key={photo.id} className="relative">
+                    <img
+                      src={photo.url ?? PLACEHOLDER_PRODUCT_IMAGE}
+                      alt=""
+                      className="w-14 h-14 rounded-xl object-cover bg-muted border border-border"
+                    />
+                    <button
+                      type="button"
+                      aria-label="شيل الصورة من المعرض"
+                      onClick={() => void removeGalleryPhoto(photo.id)}
+                      disabled={galleryBusy}
+                      className="absolute -top-1.5 -left-1.5 w-6 h-6 rounded-full bg-destructive text-white flex items-center justify-center disabled:opacity-60"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {changes.length > 0 && (
             <div>
               <p className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
@@ -337,6 +452,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
   const [editingSku, setEditingSku] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingSku, setSavingSku] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async (searchTerm: string) => {
     setLoading(true);
@@ -414,6 +530,15 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
           </span>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setAdding(true)}
+        className="w-full min-h-[48px] mb-3 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-extrabold rounded-xl"
+      >
+        <Plus size={16} />
+        منتج جديد
+      </button>
 
       <div className="relative mb-4">
         <Search
@@ -540,6 +665,18 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
         <p className="text-center text-xs text-muted-foreground mt-5 flex items-center justify-center gap-1.5">
           <AlertTriangle size={12} /> أول 30 نتيجة، والأقل كمية الأول
         </p>
+      )}
+
+      {adding && (
+        <NewProductPanel
+          onClose={() => setAdding(false)}
+          onCreated={() => {
+            setAdding(false);
+            setTerm("");
+            void load("");
+            onChanged();
+          }}
+        />
       )}
 
       {editing && (
