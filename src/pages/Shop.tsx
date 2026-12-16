@@ -135,13 +135,15 @@ const Shop = () => {
     (minPrice !== null || maxPrice !== null ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0);
 
-  const pageHeading = wishlistOnly
-    ? "قائمة المفضلة"
-    : dealsOnly
-      ? "عروض وخصومات اليوم"
-      : activeCategory !== "all"
-        ? categoryName(categories, activeCategory)
-        : "جميع المنتجات";
+  const pageHeading = searchQuery.trim()
+    ? `نتائج البحث عن "${searchQuery.trim()}"`
+    : wishlistOnly
+      ? "قائمة المفضلة"
+      : dealsOnly
+        ? "عروض وخصومات اليوم"
+        : activeCategory !== "all"
+          ? categoryName(categories, activeCategory)
+          : "جميع المنتجات";
 
   const seoTitle = `${pageHeading} | Mobile Magic`;
   const seoDescription = `تصفح منتجات إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام.`;

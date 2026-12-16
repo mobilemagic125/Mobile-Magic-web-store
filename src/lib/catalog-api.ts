@@ -18,6 +18,12 @@ import {
   toNumber,
   toText,
 } from "@/lib/catalog-mappers";
+import {
+  buildTokenFilter,
+  SEARCH_COLUMNS,
+  SEARCH_FALLBACK_COLUMNS,
+  searchTokens,
+} from "@/lib/search";
 import type {
   Category,
   CategoryRow,
@@ -91,6 +97,15 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
     return { items: [], total: 0, hasMore: false, page };
   }
 
+  const term = (query.search ?? "").trim();
+
+  // A search goes to Postgres, which splits it into words and folds Arabic
+  // spellings. Only if the database cannot answer does the browser filter.
+  if (term) {
+    const searched = await searchProducts(query, term);
+    if (searched) return searched;
+  }
+
   let builder = buildProductSelect().not("is_active", "is", false);
 
   if (query.category) builder = builder.eq("category_slug", query.category);
@@ -105,14 +120,13 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
     builder = builder.in("sku", query.skus.slice(0, 200));
   }
 
-  const term = sanitizeSearchTerm(query.search ?? "");
+  // Every word has to match, so "جراب iphone 15" narrows instead of failing.
+  const tokens = term ? searchTokens(term) : [];
   const withTerm = (target: ProductSelect, columns: string[]): ProductSelect => {
-    if (!term) return target;
-    const pattern = `%${term}%`;
-    return target.or(columns.map((column) => `${column}.ilike.${pattern}`).join(","));
+    let next = target;
+    for (const token of tokens) next = next.or(buildTokenFilter(token, columns));
+    return next;
   };
-
-  const SEARCH_COLUMNS = ["name_ar", "brand", "compatibility", "product_type", "sku"];
 
   let response = await applySort(withTerm(builder, SEARCH_COLUMNS), query.sort ?? "featured").range(
     from,
@@ -121,11 +135,11 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
 
   // If one of the optional columns is not a plain text column, the combined
   // filter is rejected. Fall back to the core columns instead of losing search.
-  if (response.error && term) {
-    response = await applySort(withTerm(builder, ["name_ar", "brand", "sku"]), query.sort ?? "featured").range(
-      from,
-      to,
-    );
+  if (response.error && tokens.length > 0) {
+    response = await applySort(
+      withTerm(builder, SEARCH_FALLBACK_COLUMNS),
+      query.sort ?? "featured",
+    ).range(from, to);
   }
 
   const { data, error, count } = response;
@@ -136,6 +150,152 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
   const hasMore = total !== null ? from + items.length < total : items.length === pageSize;
 
   return { items, total, hasMore, page };
+}
+
+interface SearchRpcPayload {
+  total?: number | null;
+  items?: ProductRow[] | null;
+}
+
+function finiteOrNull(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** True when the database does not have the function this build expects yet. */
+function isMissingFunction(message: string): boolean {
+  const text = (message ?? "").toLowerCase();
+  return (
+    text.includes("pgrst202") ||
+    text.includes("could not find the function") ||
+    text.includes("does not exist")
+  );
+}
+
+/**
+ * Search in Postgres: word by word, Arabic-folded, synonym-aware, ranked by
+ * where each word was found. Returns null when the database has no such
+ * function, so the caller can still filter the query in the browser.
+ */
+async function searchProducts(
+  query: ProductQuery,
+  term: string,
+): Promise<ProductPageResult | null> {
+  const page = Math.max(0, Math.trunc(query.page));
+  const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Math.trunc(query.pageSize)));
+
+  const { data, error } = await supabase.rpc("search_products", {
+    p_query: term,
+    p_category: query.category ?? null,
+    p_deals_only: Boolean(query.dealsOnly),
+    p_min_price: finiteOrNull(query.minPrice),
+    p_max_price: finiteOrNull(query.maxPrice),
+    p_sort: query.sort ?? "relevance",
+    p_limit: pageSize,
+    p_offset: page * pageSize,
+  });
+
+  if (error) {
+    if (isMissingFunction(error.message)) return null;
+    throw new CatalogError(friendlyError(error.message));
+  }
+
+  const payload = (data ?? {}) as SearchRpcPayload;
+  const items = (payload.items ?? []).map((row) => mapProductRow(row as ProductRow));
+  const total = typeof payload.total === "number" ? payload.total : null;
+  const hasMore =
+    total !== null ? page * pageSize + items.length < total : items.length === pageSize;
+
+  return { items, total, hasMore, page };
+}
+
+/** What a home-page row is ranked by, so the page can label it honestly. */
+export type HomeRowBasis = "sales" | "picks" | "newest";
+
+export interface HomeProductRow {
+  basis: HomeRowBasis;
+  items: Product[];
+}
+
+interface HomeRowPayload {
+  basis?: string | null;
+  items?: ProductRow[] | null;
+}
+
+function toHomeRow(payload: unknown, fallbackBasis: HomeRowBasis): HomeProductRow {
+  const raw = (payload ?? {}) as HomeRowPayload;
+  const basis =
+    raw.basis === "sales" || raw.basis === "picks" || raw.basis === "newest"
+      ? raw.basis
+      : fallbackBasis;
+  return { basis, items: (raw.items ?? []).map((row) => mapProductRow(row as ProductRow)) };
+}
+
+/**
+ * Used only against a database without the bestsellers function: read a
+ * bounded pool of photographed products and keep the first of each category,
+ * which is the same fallback the database itself uses when nothing has sold.
+ */
+async function pickOnePerCategory(limit: number): Promise<Product[]> {
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .not("is_active", "is", false)
+    .not("image_url", "is", null)
+    .gt("price_egp", 0)
+    .gt("stock", 0)
+    .order("price_egp", { ascending: false })
+    .limit(200);
+
+  if (error) return [];
+
+  const seen = new Set<string>();
+  const picks: Product[] = [];
+  for (const row of data ?? []) {
+    const product = mapProductRow(row as ProductRow);
+    if (seen.has(product.category)) continue;
+    seen.add(product.category);
+    picks.push(product);
+    if (picks.length >= limit) break;
+  }
+  return picks;
+}
+
+/**
+ * The home page's bestseller row. Ranked by units actually sold; while the
+ * shop has no sales the database sends one pick per category and says so
+ * through `basis`, so the page never claims a ranking it cannot back.
+ */
+export async function fetchBestsellers(limit = 8): Promise<HomeProductRow> {
+  ensureConfigured();
+  const { data, error } = await supabase.rpc("home_bestsellers", { p_limit: limit });
+  if (!error) return toHomeRow(data, "sales");
+  if (!isMissingFunction(error.message)) throw new CatalogError(friendlyError(error.message));
+  return { basis: "picks", items: await pickOnePerCategory(limit) };
+}
+
+/** The home page's new-arrivals row, newest product first. */
+export async function fetchNewArrivals(limit = 8): Promise<HomeProductRow> {
+  ensureConfigured();
+  const { data, error } = await supabase.rpc("home_new_arrivals", { p_limit: limit });
+  if (!error) return toHomeRow(data, "newest");
+  if (!isMissingFunction(error.message)) throw new CatalogError(friendlyError(error.message));
+
+  const fallback = await supabase
+    .from("products")
+    .select("*")
+    .not("is_active", "is", false)
+    .not("image_url", "is", null)
+    .gt("price_egp", 0)
+    .gt("stock", 0)
+    .order("created_at", { ascending: false })
+    .order("sku", { ascending: false })
+    .limit(limit);
+
+  if (fallback.error) return { basis: "newest", items: [] };
+  return {
+    basis: "newest",
+    items: (fallback.data ?? []).map((row) => mapProductRow(row as ProductRow)),
+  };
 }
 
 export async function fetchProductBySku(sku: string): Promise<Product | null> {

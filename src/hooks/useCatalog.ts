@@ -1,9 +1,11 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
+  fetchBestsellers,
   fetchBrandFacets,
   fetchCategories,
   fetchCategoryCounts,
   fetchCategoryMinPrices,
+  fetchNewArrivals,
   fetchProductBySku,
   fetchProducts,
   fetchRelatedProducts,
@@ -29,6 +31,8 @@ export const catalogKeys = {
   related: (sku: string) => ["catalog", "related", sku] as const,
   suggestions: (term: string) => ["catalog", "suggestions", term] as const,
   topDeals: (limit: number) => ["catalog", "top-deals", limit] as const,
+  bestsellers: (limit: number) => ["catalog", "bestsellers", limit] as const,
+  newArrivals: (limit: number) => ["catalog", "new-arrivals", limit] as const,
   minPrices: (slugs: string[]) => ["catalog", "min-prices", slugs.join("|")] as const,
 };
 
@@ -123,6 +127,27 @@ export function useCategoryMinPrices(slugs: string[]) {
     queryKey: catalogKeys.minPrices(slugs),
     queryFn: () => fetchCategoryMinPrices(slugs),
     enabled: slugs.length > 0,
+    staleTime: TEN_MINUTES,
+  });
+}
+
+/**
+ * The home page's two product rows. Bestsellers move as orders come in, so the
+ * row is refetched after a few minutes; new arrivals change only when the owner
+ * adds a product.
+ */
+export function useBestsellers(limit = 8) {
+  return useQuery({
+    queryKey: catalogKeys.bestsellers(limit),
+    queryFn: () => fetchBestsellers(limit),
+    staleTime: FIVE_MINUTES,
+  });
+}
+
+export function useNewArrivals(limit = 8) {
+  return useQuery({
+    queryKey: catalogKeys.newArrivals(limit),
+    queryFn: () => fetchNewArrivals(limit),
     staleTime: TEN_MINUTES,
   });
 }

@@ -260,6 +260,27 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      home_bestsellers: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      home_new_arrivals: {
+        Args: { p_limit?: number }
+        Returns: Json
+      }
+      search_products: {
+        Args: {
+          p_query: string
+          p_category?: string | null
+          p_deals_only?: boolean
+          p_min_price?: number | null
+          p_max_price?: number | null
+          p_sort?: string
+          p_limit?: number
+          p_offset?: number
+        }
+        Returns: Json
+      }
       search_products_admin: {
         Args: { p_query: string; p_limit?: number }
         Returns: {

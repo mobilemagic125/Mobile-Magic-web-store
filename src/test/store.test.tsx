@@ -118,6 +118,14 @@ vi.mock("@/lib/catalog-api", () => ({
   fetchCategoryMinPrices: vi.fn(async () => ({ powerbanks: 650 })),
   fetchRelatedProducts: vi.fn(async () => []),
   fetchSearchSuggestions: vi.fn(async () => []),
+  fetchBestsellers: vi.fn(async () => ({
+    basis: "picks" as const,
+    items: [fixtures.products[0]],
+  })),
+  fetchNewArrivals: vi.fn(async () => ({
+    basis: "newest" as const,
+    items: [fixtures.products[1]],
+  })),
 }));
 
 import {
@@ -132,6 +140,7 @@ import { buildProductImages, mapProductRow, sanitizeSearchTerm } from "@/lib/cat
 import { CartProvider, useCart } from "@/contexts/CartContext";
 import { WishlistProvider } from "@/contexts/WishlistContext";
 import Shop from "@/pages/Shop";
+import Index from "@/pages/Index";
 import ProductPage from "@/pages/ProductPage";
 import Checkout from "@/pages/Checkout";
 
@@ -506,5 +515,22 @@ describe("Storefront UI against the live data layer", () => {
       await screen.findByText(/في منتجات في سلتك اتغيرت/),
     ).toBeInTheDocument();
     expect(screen.queryByText("تم تسجيل طلبك بنجاح!")).not.toBeInTheDocument();
+  });
+});
+
+describe("Home page products", () => {
+  it("puts a product row above the collections instead of an empty shelf", async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<Index />} />
+      </Routes>,
+      "/",
+    );
+
+    // No sales yet: the row is labelled as a shop pick, not a bestseller.
+    expect(await screen.findByText("مختارات المتجر")).toBeInTheDocument();
+    expect(await screen.findByText("أحدث اللي وصل المتجر")).toBeInTheDocument();
+    expect(await screen.findByText(fixtures.products[0].name)).toBeInTheDocument();
+    expect(await screen.findByText(fixtures.products[1].name)).toBeInTheDocument();
   });
 });

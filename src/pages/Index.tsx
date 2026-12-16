@@ -1,6 +1,7 @@
 import HeroSection from "@/components/HeroSection";
 import TrustBanner from "@/components/TrustBanner";
 import Categories from "@/components/Categories";
+import HomeProductRows from "@/components/HomeProductRows";
 import FlashSale from "@/components/FlashSale";
 import FeaturedCollections from "@/components/FeaturedCollections";
 import SEO from "@/components/SEO";
@@ -52,6 +53,7 @@ const Index = () => {
       <TrustBanner />
       <Categories />
       <FlashSale />
+      <HomeProductRows />
       <FeaturedCollections />
     </div>
   );
