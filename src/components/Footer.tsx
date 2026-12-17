@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Truck, ShieldCheck, Banknote, MessageCircle, MapPin } from "lucide-react";
 import { useCategories } from "@/hooks/useCatalog";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
-import logo from "@/assets/logo.webp";
+import logo from "@/assets/logo-transparent.webp";
 
 const Footer = () => {
   const { data: categories = [] } = useCategories();
@@ -15,9 +15,7 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="space-y-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm">
-                <img src={logo} alt="Mobile Magic" className="w-full h-full object-contain" />
-              </div>
+              <img src={logo} alt="Mobile Magic" width={48} height={50} className="h-12 w-auto" />
               <div>
                 <span className="font-extrabold text-xl tracking-tight text-white block leading-none">
                   Mobile <span className="text-secondary">Magic</span>
