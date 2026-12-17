@@ -9,6 +9,7 @@ import {
   normalizeSearchText,
   STORE_CONFIG,
 } from "@/lib/catalog";
+import { isReturnsQuestion, returnsAnswer } from "@/lib/returns-answer";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -86,6 +87,14 @@ const ChatBot = () => {
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
     if (!textOverride) setInput("");
+
+    // Returns and exchanges are answered here, in the published statutory
+    // wording, instead of being sent to the assistant for a paraphrase.
+    if (isReturnsQuestion(text)) {
+      setMessages((prev) => [...prev, { role: "assistant", content: returnsAnswer() }]);
+      return;
+    }
+
     setLoading(true);
 
     try {

@@ -94,8 +94,8 @@ const Header = () => {
               <Banknote size={14} className="text-secondary" />
               الدفع عند الاستلام
             </span>
-            <span className="hidden md:inline text-white/25">|</span>
-            <span className="hidden md:inline-flex items-center gap-1.5">
+            <span className="hidden sm:inline text-white/25">|</span>
+            <span className="inline-flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-secondary" />
               ضمان استبدال واسترجاع
             </span>

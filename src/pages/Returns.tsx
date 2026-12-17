@@ -1,26 +1,12 @@
 import { MessageCircle, PackageCheck, ShieldCheck } from "lucide-react";
 import SEO from "@/components/SEO";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
-
-const rights = [
-  {
-    title: "14 يوم من غير سبب",
-    body: "من يوم ما تستلم الشحنة، عندك 14 يوم تستبدل المنتج أو ترجّعه وتاخد فلوسك، من غير ما تذكر أي سبب، ومن غير أي مصاريف عليك.",
-  },
-  {
-    title: "عيب أو منتج غير مطابق: 30 يوم",
-    body: "لو المنتج فيه عيب، أو مش مطابق للمواصفات أو للغرض اللي اشتريته عشانه، عندك 30 يوم من الاستلام تستبدله أو ترجّعه وتاخد فلوسك، من غير أي تكلفة إضافية عليك. بنستبدل أو بنرد المبلغ خلال أسبوع من ما تبلغنا، وبنرد الفلوس بنفس طريقة الدفع اللي دفعت بيها.",
-  },
-];
-
-const exceptions = [
-  "لو طبيعة المنتج أو خصائصه أو طريقة تغليفه تمنع استبداله أو رجوعه، أو يستحيل ترجيعه للحالة اللي كان عليها وقت البيع.",
-  "السلع الاستهلاكية سريعة التلف.",
-  "لو المنتج مش بنفس الحالة اللي كان عليها وقت البيع، بسبب منك.",
-  "المنتجات اللي بتتصنع بمواصفات خاصة طلبتها، وكانت مطابقة للمواصفات دي.",
-  "الكتب والصحف والمجلات والبرامج المعلوماتية وما يشبهها.",
-  "حالات تانية حددتها اللائحة التنفيذية، زي الحلي والمجوهرات، والملابس الداخلية وفساتين الزفاف لو اتشالت أغلفتها.",
-];
+import {
+  RETURN_EXCEPTIONS as exceptions,
+  RETURN_EXCEPTIONS_CLOSING,
+  RETURN_RIGHTS as rights,
+  RETURNS_LAW_LINE,
+} from "@/lib/returns-policy";
 
 const steps = [
   {
@@ -50,8 +36,7 @@ const Returns = () => (
     </h1>
 
     <p className="text-[15px] sm:text-base text-muted-foreground leading-relaxed mb-8">
-      بنشتغل بقانون حماية المستهلك المصري رقم 181 لسنة 2018، ودي حقوقك عندنا
-      بالظبط.
+      {RETURNS_LAW_LINE}
     </p>
 
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
@@ -83,7 +68,7 @@ const Returns = () => (
             ))}
           </ol>
           <p className="mt-2 text-[13px] text-muted-foreground leading-relaxed">
-            دي الاستثناءات اللي في القانون، ومفيش استثناءات تانية من عندنا.
+            {RETURN_EXCEPTIONS_CLOSING}
           </p>
         </li>
       </ul>
