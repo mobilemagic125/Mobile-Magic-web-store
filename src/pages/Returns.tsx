@@ -2,27 +2,24 @@ import { MessageCircle, PackageCheck, ShieldCheck } from "lucide-react";
 import SEO from "@/components/SEO";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
 
-const policy = [
+const rights = [
   {
-    title: "عندك 14 يوم",
-    body: "من يوم ما الشحنة توصلك، تقدر تطلب استبدال.",
+    title: "14 يوم من غير سبب",
+    body: "من يوم ما تستلم الشحنة، عندك 14 يوم تستبدل المنتج أو ترجّعه وتاخد فلوسك، من غير ما تذكر أي سبب، ومن غير أي مصاريف عليك.",
   },
   {
-    title: "الحالات اللي بنستبدل فيها",
-    body: "لو المنتج فيه عيب صناعة، أو لو اللي وصلك مختلف عن اللي طلبته. تغيير الرأي مش من ضمن الاستبدال.",
+    title: "عيب أو منتج غير مطابق: 30 يوم",
+    body: "لو المنتج فيه عيب، أو مش مطابق للمواصفات أو للغرض اللي اشتريته عشانه، عندك 30 يوم من الاستلام تستبدله أو ترجّعه وتاخد فلوسك، من غير أي تكلفة إضافية عليك. بنستبدل أو بنرد المبلغ خلال أسبوع من ما تبلغنا، وبنرد الفلوس بنفس طريقة الدفع اللي دفعت بيها.",
   },
-  {
-    title: "شحن الإرجاع",
-    body: "على العميل، إلا لو المشكلة من عندنا — عيب صناعة أو منتج مختلف — فالشحن علينا.",
-  },
-  {
-    title: "استبدال بس",
-    body: "مفيش استرجاع فلوس.",
-  },
-  {
-    title: "المنتج المفتوح أو المستخدم",
-    body: "مش بنقبله، إلا لو فيه عيب.",
-  },
+];
+
+const exceptions = [
+  "لو طبيعة المنتج أو خصائصه أو طريقة تغليفه تمنع استبداله أو رجوعه، أو يستحيل ترجيعه للحالة اللي كان عليها وقت البيع.",
+  "السلع الاستهلاكية سريعة التلف.",
+  "لو المنتج مش بنفس الحالة اللي كان عليها وقت البيع، بسبب منك.",
+  "المنتجات اللي بتتصنع بمواصفات خاصة طلبتها، وكانت مطابقة للمواصفات دي.",
+  "الكتب والصحف والمجلات والبرامج المعلوماتية وما يشبهها.",
+  "حالات تانية حددتها اللائحة التنفيذية، زي الحلي والمجوهرات، والملابس الداخلية وفساتين الزفاف لو اتشالت أغلفتها.",
 ];
 
 const steps = [
@@ -35,8 +32,8 @@ const steps = [
     body: "صورة للمنتج والعلبة زي ما وصلوك.",
   },
   {
-    title: "هنرد عليك",
-    body: "هنراجع الحالة ونقولك الخطوة الجاية.",
+    title: "هنمشي في الإجراء",
+    body: "هنرد عليك، ونستبدل أو نرد المبلغ خلال أسبوع.",
   },
 ];
 
@@ -44,7 +41,7 @@ const Returns = () => (
   <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
     <SEO
       title="الاستبدال والاسترجاع | Mobile Magic"
-      description="سياسة استبدال Mobile Magic: 14 يوم من الاستلام، عيب صناعة أو منتج مختلف عن المطلوب، شحن الإرجاع على العميل إلا لو المشكلة من عندنا، استبدال بدون استرجاع فلوس."
+      description="الاستبدال والاسترجاع في Mobile Magic حسب قانون حماية المستهلك: استبدال أو استرجاع خلال 14 يوم من غير سبب وبدون مصاريف، وخلال 30 يوم لو فيه عيب أو المنتج غير مطابق، مع الحالات اللي استثناها القانون."
       canonicalPath="/returns"
     />
 
@@ -53,29 +50,49 @@ const Returns = () => (
     </h1>
 
     <p className="text-[15px] sm:text-base text-muted-foreground leading-relaxed mb-8">
-      في Mobile Magic عندنا ضمان استبدال حقيقي على المنتجات، وبنفحص الطلب قبل
-      الشحن عشان يوصلك سليم. ودي تفاصيل الاستبدال بالظبط.
+      بنشتغل بقانون حماية المستهلك المصري رقم 181 لسنة 2018، ودي حقوقك عندنا
+      بالظبط.
     </p>
 
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
       <div className="flex items-center gap-2 mb-4">
         <ShieldCheck size={18} className="text-primary flex-shrink-0" />
-        <h2 className="font-bold text-base text-foreground">سياسة الاستبدال</h2>
+        <h2 className="font-bold text-base text-foreground">
+          حقوقك في الاستبدال والاسترجاع
+        </h2>
       </div>
       <ul className="space-y-3.5">
-        {policy.map((item) => (
+        {rights.map((item) => (
           <li key={item.title}>
             <p className="font-bold text-[13px] text-foreground">{item.title}</p>
             <p className="text-[13px] text-muted-foreground leading-relaxed">{item.body}</p>
           </li>
         ))}
+        <li>
+          <p className="font-bold text-[13px] text-foreground">
+            الحالات اللي القانون استثناها من حق الـ14 يوم
+          </p>
+          <ol className="mt-1.5 space-y-1 list-decimal list-inside">
+            {exceptions.map((line) => (
+              <li
+                key={line}
+                className="text-[13px] text-muted-foreground leading-relaxed"
+              >
+                {line}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-[13px] text-muted-foreground leading-relaxed">
+            دي الاستثناءات اللي في القانون، ومفيش استثناءات تانية من عندنا.
+          </p>
+        </li>
       </ul>
     </div>
 
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
       <div className="flex items-center gap-2 mb-4">
         <MessageCircle size={18} className="text-primary flex-shrink-0" />
-        <h2 className="font-bold text-base text-foreground">إزاي تطلب استبدال</h2>
+        <h2 className="font-bold text-base text-foreground">إزاي تبدأ</h2>
       </div>
       <ol className="space-y-3.5">
         {steps.map((step, index) => (
@@ -91,7 +108,7 @@ const Returns = () => (
         ))}
       </ol>
       <a
-        href={buildWhatsAppUrl("أهلاً Mobile Magic، عايز أطلب استبدال لمنتج")}
+        href={buildWhatsAppUrl("أهلاً Mobile Magic، عايز أستبدل أو أرجّع منتج")}
         target="_blank"
         rel="noopener noreferrer"
         className="mt-5 inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#25D366] hover:bg-[#1fb85a] text-white font-bold text-sm transition"
@@ -104,13 +121,18 @@ const Returns = () => (
       </a>
     </div>
 
-    <div className="rounded-2xl border border-border bg-card p-4">
+    <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
       <div className="flex items-center gap-2">
         <PackageCheck size={18} className="text-primary flex-shrink-0" />
         <p className="text-[13px] text-muted-foreground leading-relaxed">
-          احتفظ بالعلبة والملحقات اللي جت مع المنتج لحد ما تتأكد إن كل حاجة تمام.
+          لو حصل خلاف على وجود عيب في المنتج، من حقك تقدّم شكوى لجهاز حماية
+          المستهلك، وهو اللي بيفحص الشكوى ويصدر قرار ملزم.
         </p>
       </div>
+      <p className="text-[13px] text-muted-foreground leading-relaxed">
+        نصيحة: احتفظ بالعلبة والملحقات لحد ما تتأكد إن كل حاجة تمام، ده بيسهّل
+        الاستبدال.
+      </p>
     </div>
   </div>
 );
