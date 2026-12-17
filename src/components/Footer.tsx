@@ -15,7 +15,7 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="space-y-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
-              <img src={logo} alt="Mobile Magic" width={48} height={50} className="h-12 w-auto" />
+              <img src={logo} alt="Mobile Magic" width={60} height={62} className="h-[60px] w-auto -my-1.5" />
               <div>
                 <span className="font-extrabold text-xl tracking-tight text-white block leading-none">
                   Mobile <span className="text-secondary">Magic</span>
