@@ -17,6 +17,7 @@ import {
   ArrowLeft,
   PackageCheck,
   AlertTriangle,
+  BellRing,
 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
@@ -239,6 +240,12 @@ const ProductPage = () => {
         ]
       : []),
   ];
+
+  // Out of stock: the shopper asks us on WhatsApp and a person replies when it
+  // lands. Nothing is stored and nothing is sent automatically.
+  const restockUrl = buildWhatsAppUrl(
+    `أهلاً Mobile Magic، عايز أعرف لما المنتج ده يرجع للمخزون:\n${product.name}\nكود المنتج: ${product.sku}`,
+  );
 
   const whatsappProductUrl = buildWhatsAppUrl(
     `أهلاً Mobile Magic، عندي استفسار بخصوص المنتج:\n${product.name}\nكود المنتج: ${product.sku}\nالسعر: ${formatPrice(product.price)}`,
@@ -465,7 +472,7 @@ const ProductPage = () => {
 
           {/* Quantity + Dual Purchase Actions */}
           <div className="pt-2 space-y-3">
-            <div className="flex items-center gap-3">
+            <div className={`flex items-center gap-3 ${outOfStock ? "hidden" : ""}`}>
               <span className="text-sm font-bold text-foreground">الكمية:</span>
               <div className="inline-flex items-center border border-border rounded-xl bg-card overflow-hidden">
                 <button
@@ -498,11 +505,27 @@ const ProductPage = () => {
             </div>
 
             <div ref={buyBoxRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {outOfStock && (
+                <div className="sm:col-span-2 space-y-2">
+                  <a
+                    href={restockUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[52px] w-full rounded-xl font-bold text-base bg-[#25D366] hover:bg-[#1fb85a] text-white shadow-float flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                  >
+                    <BellRing size={19} />
+                    <span>بلغني لما يرجع</span>
+                  </a>
+                  <p className="text-xs text-muted-foreground text-center">
+                    هتفتحلك رسالة واتساب فيها اسم المنتج وكوده، وبنرد عليك أول ما يرجع.
+                  </p>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={handleAddToCart}
                 disabled={!purchasable}
-                className={`min-h-[52px] rounded-xl font-bold text-base flex items-center justify-center gap-2 transition active:scale-[0.99] ${
+                className={`min-h-[52px] rounded-xl font-bold text-base flex items-center justify-center gap-2 transition active:scale-[0.99] ${outOfStock ? "hidden" : ""} ${
                   added
                     ? "bg-success text-success-foreground shadow-md"
                     : "bg-primary hover:bg-primary-dark text-primary-foreground shadow-float"
@@ -516,7 +539,7 @@ const ProductPage = () => {
                 type="button"
                 onClick={handleBuyNow}
                 disabled={!purchasable}
-                className="min-h-[52px] rounded-xl font-bold text-base bg-card border-2 border-primary/30 text-primary hover:bg-primary/5 hover:border-primary/50 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
+                className={`min-h-[52px] rounded-xl font-bold text-base bg-card border-2 border-primary/30 text-primary hover:bg-primary/5 hover:border-primary/50 items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50 ${outOfStock ? "hidden" : "flex"}`}
               >
                 <span>اطلب الآن فوراً</span>
                 <ArrowLeft size={17} />
@@ -644,24 +667,38 @@ const ProductPage = () => {
             {priceMissing ? "—" : formatPrice(product.price * quantity)}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={!purchasable}
-          className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-bold text-xs sm:text-sm shadow-float flex items-center justify-center gap-1.5 disabled:opacity-50"
-        >
-          <ShoppingBag size={16} />
-          <span>{added ? "تمت الإضافة" : "أضف للسلة"}</span>
-        </button>
-        <button
-          type="button"
-          onClick={handleBuyNow}
-          disabled={!purchasable}
-          className="flex-1 min-h-[44px] rounded-xl bg-card border-2 border-primary/30 text-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-1 disabled:opacity-50"
-        >
-          <span>اطلب الآن</span>
-          <ArrowLeft size={15} />
-        </button>
+        {outOfStock ? (
+          <a
+            href={restockUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex-1 min-h-[44px] rounded-xl bg-[#25D366] text-white font-bold text-sm shadow-float flex items-center justify-center gap-1.5"
+          >
+            <BellRing size={16} />
+            <span>بلغني لما يرجع</span>
+          </a>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!purchasable}
+              className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-bold text-xs sm:text-sm shadow-float flex items-center justify-center gap-1.5 disabled:opacity-50"
+            >
+              <ShoppingBag size={16} />
+              <span>{added ? "تمت الإضافة" : "أضف للسلة"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleBuyNow}
+              disabled={!purchasable}
+              className="flex-1 min-h-[44px] rounded-xl bg-card border-2 border-primary/30 text-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-1 disabled:opacity-50"
+            >
+              <span>اطلب الآن</span>
+              <ArrowLeft size={15} />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Lightbox Zoom Modal */}
