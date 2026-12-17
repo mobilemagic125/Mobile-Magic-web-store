@@ -97,7 +97,7 @@ const Header = () => {
             <span className="hidden md:inline text-white/25">|</span>
             <span className="hidden md:inline-flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-secondary" />
-              ضمان استبدال حقيقي
+              ضمان استبدال واسترجاع
             </span>
           </div>
           <a
