@@ -87,7 +87,95 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/** Keeps only characters a sku can contain, so it is safe inside a filter. */
+interface OrderAlertInput {
+  reference: string;
+  name: string;
+  phone: string;
+  altPhone: string;
+  governorate: string;
+  address: string;
+  notes: string;
+  items: unknown;
+  subtotal?: number;
+  shipping?: number;
+  total?: number;
+}
+
+function money(value: number | undefined): string {
+  return typeof value === "number" && Number.isFinite(value) ? `${value} ج.م` : "—";
+}
+
+function alertLines(items: unknown): string[] {
+  if (!Array.isArray(items)) return [];
+  return items.map((entry) => {
+    if (!entry || typeof entry !== "object") return "";
+    const line = entry as Record<string, unknown>;
+    const name = text(line.name) || text(line.sku);
+    const quantity = typeof line.quantity === "number" ? line.quantity : 1;
+    const unit = typeof line.unit_price === "number" ? line.unit_price : line.price;
+    const price = typeof unit === "number" ? ` — ${unit * quantity} ج.م` : "";
+    return `• ${name} × ${quantity}${price}`;
+  });
+}
+
+/**
+ * Emails the shop owner about a new order.
+ *
+ * Runs after the order is already committed and never rejects: a broken alert
+ * must not turn a recorded order into a failed checkout.
+ */
+async function sendOrderAlert(order: OrderAlertInput): Promise<void> {
+  try {
+    const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
+    if (!apiKey) return;
+
+    const lines = alertLines(order.items);
+    const body = [
+      `طلب جديد ${order.reference}`,
+      "",
+      `الاسم: ${order.name}`,
+      `الموبايل: ${order.phone}`,
+      order.altPhone ? `رقم بديل: ${order.altPhone}` : "",
+      `المحافظة: ${order.governorate}`,
+      `العنوان: ${order.address}`,
+      order.notes ? `ملاحظات: ${order.notes}` : "",
+      "",
+      "المنتجات:",
+      ...lines,
+      "",
+      `المنتجات: ${money(order.subtotal)}`,
+      `الشحن: ${money(order.shipping)}`,
+      `الإجمالي عند الاستلام: ${money(order.total)}`,
+      "",
+      `واتساب العميل: https://wa.me/2${normalizePhone(order.phone).replace(/^0/, "")}`,
+    ]
+      .filter((line) => line !== "")
+      .join("\n");
+
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: "onboarding@resend.dev",
+        to: ["mahmoudslamaai1@gmail.com"],
+        subject: `طلب جديد ${order.reference} — ${money(order.total)}`,
+        text: body,
+      }),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      console.error("order alert rejected", response.status, text.slice(0, 240));
+    } else {
+      console.log("order alert sent", response.status, text.slice(0, 120));
+    }
+  } catch (error) {
+    console.error("order alert failed", error instanceof Error ? error.message : String(error));
+  }
+}
+
 function cleanSku(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/[^A-Za-z0-9._-]/g, "") : "";
 }
@@ -237,6 +325,31 @@ serve(async (req) => {
       return fail(422, "bad_cart", result.error ?? "بيانات السلة غير صحيحة.");
     }
     return fail(500, "insert_failed", "تعذر تسجيل الطلب، حاول تاني.");
+  }
+
+  // The order is recorded. Tell the owner now, outside the response path, so a
+  // slow or broken alert never delays or fails the customer's checkout.
+  if (!result.duplicated) {
+    const alert = sendOrderAlert({
+      reference: result.reference ?? "",
+      name,
+      phone,
+      altPhone,
+      governorate,
+      address,
+      notes,
+      items: result.items,
+      subtotal: result.subtotal,
+      shipping: result.shipping,
+      total: result.total,
+    });
+    const runtime = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+      .EdgeRuntime;
+    if (typeof runtime?.waitUntil === "function") {
+      runtime.waitUntil(alert);
+    } else {
+      await Promise.race([alert, new Promise((resolve) => setTimeout(resolve, 2000))]);
+    }
   }
 
   return respond({
