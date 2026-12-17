@@ -18,11 +18,16 @@ export function isReturnsQuestion(text: string): boolean {
 export function returnsAnswer(): string {
   const [noReason, defect] = RETURN_RIGHTS;
   return [
-    "الاستبدال والاسترجاع في Mobile Magic:",
+    "الاستبدال والاسترجاع في Mobile Magic. فيهم حقين مختلفين، وكل حق ليه مدة:",
     RETURNS_LAW_LINE,
-    `• ${noReason.title}: ${noReason.body}`,
-    `• ${defect.title}: ${defect.body}`,
+    "",
+    `1) ${noReason.title} (حق التغيير):`,
+    noReason.body,
+    "",
+    `2) ${defect.title} (حق العيب أو عدم المطابقة):`,
+    defect.body,
+    "",
     `إزاي تبدأ: كلّمنا على واتساب ${STORE_CONFIG.whatsappDisplay} وقولنا رقم الطلب.`,
-    "التفاصيل الكاملة، والحالات اللي القانون استثناها من حق الـ14 يوم، على صفحة «الاستبدال والاسترجاع».",
+    "الحالات اللي القانون استثناها بتخص حق الـ14 يوم بس، وهي منشورة كاملة على صفحة «الاستبدال والاسترجاع».",
   ].join("\n");
 }

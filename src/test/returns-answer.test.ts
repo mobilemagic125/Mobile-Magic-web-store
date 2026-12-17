@@ -29,4 +29,12 @@ describe("returnsAnswer", () => {
   it("tells the customer how to start", () => {
     expect(returnsAnswer()).toContain("واتساب");
   });
+
+  it("names the two windows separately, never as one number", () => {
+    const answer = returnsAnswer();
+    expect(answer).toContain("1) 14 يوم من غير سبب (حق التغيير):");
+    expect(answer).toContain("2) عيب أو منتج غير مطابق: 30 يوم (حق العيب أو عدم المطابقة):");
+    expect(answer).not.toMatch(/30 يوم من غير سبب/);
+    expect(answer.indexOf("14 يوم من غير سبب")).toBeLessThan(answer.indexOf("30 يوم"));
+  });
 });
