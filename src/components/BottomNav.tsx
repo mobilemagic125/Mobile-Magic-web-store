@@ -62,7 +62,7 @@ const BottomNav = () => {
           <div className="relative">
             <Heart size={20} strokeWidth={isWishlist ? 2.4 : 2} />
             {wishlistCount > 0 && (
-              <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 bg-primary text-primary-foreground text-[9px] font-extrabold rounded-full flex items-center justify-center tabular-price">
+              <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center tabular-price">
                 {wishlistCount}
               </span>
             )}
@@ -80,7 +80,7 @@ const BottomNav = () => {
           <div className="relative">
             <ShoppingBag size={20} strokeWidth={isCheckout ? 2.4 : 2} />
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 bg-destructive text-destructive-foreground text-[9px] font-extrabold rounded-full flex items-center justify-center tabular-price">
+              <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center tabular-price">
                 {totalItems}
               </span>
             )}

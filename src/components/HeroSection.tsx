@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Flame, ShieldCheck, Truck, PackageCheck } from "lucide-react";
-import { STORE_CONFIG } from "@/lib/catalog";
+import { ArrowLeft, Flame, PackageCheck, ShieldCheck, Truck } from "lucide-react";
 import { useCategories, useProductCount } from "@/hooks/useCatalog";
 import heroBgWebp from "@/assets/hero-bg.webp";
 import heroBgMobileWebp from "@/assets/hero-bg-mobile.webp";
+import wordmark from "@/assets/wordmark.svg";
 
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
@@ -11,7 +11,7 @@ const HeroSection = () => {
 
   return (
     <section className="relative overflow-hidden surface-dark">
-      {/* Optimized Responsive Hero Background */}
+      {/* The studio photo, with the wordmark no longer painted into it */}
       <div className="absolute inset-0">
         <picture>
           <source media="(max-width: 768px)" srcSet={heroBgMobileWebp} type="image/webp" />
@@ -23,33 +23,36 @@ const HeroSection = () => {
             loading="eager"
             fetchPriority="high"
             decoding="async"
-            className="w-full h-full object-cover object-left md:object-center opacity-85"
+            className="w-full h-full object-cover object-left md:object-center"
           />
         </picture>
-        {/* RTL-correct overlay: dark readable backdrop on the RIGHT (text side), clear product showcase on the LEFT */}
-        <div className="absolute inset-0 bg-gradient-to-l from-[#091224]/95 via-[#0b1830]/82 to-[#091224]/30" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#091224]/80 via-transparent to-transparent md:hidden" />
+        {/* A light wash over the whole photo, then a real scrim under the type:
+            the headline keeps a floor on a phone as well as on a wide screen. */}
+        <div className="absolute inset-0 bg-gradient-to-l from-[#081226]/85 via-[#0b1830]/55 to-[#0a1526]/20" />
+        <div className="absolute inset-y-0 right-0 w-full sm:w-[70%] bg-gradient-to-l from-[#081226] via-[#081226]/78 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#081226]/90 to-transparent" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-14 sm:py-20 lg:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-12 sm:py-16 lg:py-20">
         <div className="max-w-xl">
-          {/* Eyebrow Pill */}
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/15 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold mb-6">
-            <ShieldCheck size={16} className="text-secondary" />
-            <span>متجر إكسسوارات الموبايل الأصلية في مصر</span>
-          </div>
+          {/* The wordmark as an asset: vector, so it stays sharp at any size */}
+          <img
+            src={wordmark}
+            alt="Mobile Magic"
+            width={220}
+            height={40}
+            className="h-8 sm:h-9 w-auto mb-6"
+          />
 
-          {/* Crisp High-Contrast Headline */}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-black text-white leading-[1.2] tracking-tight mb-5">
+          <h1 className="text-3xl sm:text-4xl md:text-[42px] font-bold text-white leading-[1.5] tracking-tight mb-4">
             كل اللي موبايلك{" "}
-            <span className="block gradient-text mt-1">محتاجه في مكان واحد</span>
+            <span className="block gradient-text">محتاجه في مكان واحد</span>
           </h1>
 
-          <p className="text-white/85 font-medium text-base sm:text-lg mb-8 leading-relaxed max-w-lg">
+          <p className="text-white/85 font-medium text-[15px] sm:text-[17px] mb-8 leading-[1.7] max-w-lg">
             جرابات MagSafe، باور بانك وشواحن سريعة GaN، سماعات أصلية، واسكرينات 9H بأفضل سعر في مصر مع ضمان استبدال حقيقي والدفع عند الاستلام.
           </p>
 
-          {/* Primary & Secondary CTAs */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
             <Link
               to="/shop"
@@ -63,34 +66,38 @@ const HeroSection = () => {
               to="/shop?deals=true"
               className="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white font-bold min-h-[52px] px-6 rounded-xl transition text-base"
             >
-              <Flame size={18} className="text-amber-300" />
+              <Flame size={18} className="text-price-soft" />
               <span>أقوى عروض اليوم</span>
             </Link>
           </div>
 
-          {/* Honest Data-Backed Store Facts */}
           <div className="mt-10 pt-6 border-t border-white/15 grid grid-cols-3 gap-4 max-w-md">
             <div>
-              <div className="text-xl sm:text-2xl font-black text-white tabular-price flex items-center gap-1.5">
+              <div className="text-xl sm:text-2xl font-bold text-white tabular-price flex items-center gap-1.5">
                 <PackageCheck size={18} className="text-secondary hidden sm:inline" />
                 {productCount ? `+${productCount}` : "—"}
               </div>
               <div className="text-xs text-white/70 font-medium mt-0.5">منتج أصلي متوفر</div>
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-black text-white tabular-price">
+              <div className="text-xl sm:text-2xl font-bold text-white tabular-price">
                 {categories.length > 0 ? categories.length : "—"} أقسام
               </div>
               <div className="text-xs text-white/70 font-medium mt-0.5">لكل أنواع الموبايلات</div>
             </div>
             <div>
-              <div className="text-xl sm:text-2xl font-black text-white tabular-price flex items-center gap-1.5">
+              <div className="text-xl sm:text-2xl font-bold text-white tabular-price flex items-center gap-1.5">
                 <Truck size={18} className="text-secondary hidden sm:inline" />
                 24-48
               </div>
               <div className="text-xs text-white/70 font-medium mt-0.5">ساعة توصيل في القاهرة والجيزة</div>
             </div>
           </div>
+
+          <p className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-white/70">
+            <ShieldCheck size={15} className="text-secondary" />
+            <span>متجر إكسسوارات الموبايل الأصلية في مصر</span>
+          </p>
         </div>
       </div>
     </section>

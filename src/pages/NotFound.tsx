@@ -18,10 +18,10 @@ const NotFound = () => {
         title="الصفحة غير موجودة | Mobile Magic"
         description="الصفحة التي تبحث عنها غير موجودة في Mobile Magic."
       />
-      <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-extrabold mb-4 tabular-price">
+      <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-bold mb-4 tabular-price">
         خطأ 404
       </div>
-      <h1 className="text-3xl sm:text-4xl font-black text-foreground mb-3">
+      <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">
         عذراً، الصفحة غير موجودة
       </h1>
       <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   Check,
@@ -49,6 +49,10 @@ const ProductPage = () => {
   const [added, setAdded] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
+  // The sticky buy bar only appears once the real buy buttons have scrolled
+  // away, so it never sits on top of the product title or the price.
+  const [showStickyBuyBar, setShowStickyBuyBar] = useState(false);
+  const buyBoxRef = useRef<HTMLDivElement | null>(null);
 
   // Reset local state cleanly when switching between products
   useEffect(() => {
@@ -56,7 +60,19 @@ const ProductPage = () => {
     setAdded(false);
     setZoomOpen(false);
     setSelectedImage(0);
+    setShowStickyBuyBar(false);
   }, [id]);
+
+  useEffect(() => {
+    const node = buyBoxRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setShowStickyBuyBar(!entry.isIntersecting && entry.boundingClientRect.top < 0),
+      { threshold: 0 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [product?.sku]);
 
   if (isLoading) {
     return (
@@ -82,7 +98,7 @@ const ProductPage = () => {
         <div className="w-16 h-16 rounded-2xl bg-destructive/10 text-destructive mx-auto flex items-center justify-center mb-5">
           <AlertTriangle size={28} />
         </div>
-        <h1 className="text-2xl font-black text-foreground mb-2">تعذر تحميل المنتج</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-2">تعذر تحميل المنتج</h1>
         <p className="text-sm text-muted-foreground mb-6">
           {error instanceof Error ? error.message : "حاول تحديث الصفحة بعد قليل."}
         </p>
@@ -104,7 +120,7 @@ const ProductPage = () => {
         <div className="w-16 h-16 rounded-2xl bg-muted mx-auto flex items-center justify-center text-muted-foreground mb-5">
           <ShoppingBag size={28} />
         </div>
-        <h1 className="text-2xl font-black text-foreground mb-2">المنتج غير موجود</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-2">المنتج غير موجود</h1>
         <p className="text-sm text-muted-foreground mb-6">
           قد يكون الرابط غير صحيح أو تم تحديث اسم المنتج. يمكنك تصفح جميع المنتجات المتاحة الآن.
         </p>
@@ -275,7 +291,7 @@ const ProductPage = () => {
         <div className="lg:col-span-6 lg:sticky lg:top-32">
           <div className="bg-white border border-border rounded-3xl p-6 sm:p-10 aspect-square flex items-center justify-center relative shadow-soft overflow-hidden group">
             {product.discount > 0 && (
-              <div className="absolute top-4 right-4 z-10 bg-destructive text-destructive-foreground text-xs sm:text-sm font-extrabold px-3 py-1.5 rounded-xl shadow-sm tabular-price">
+              <div className="absolute top-4 right-4 z-10 bg-price text-white text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl shadow-sm tabular-price">
                 خصم {product.discount}%
               </div>
             )}
@@ -364,7 +380,7 @@ const ProductPage = () => {
             {product.brand ? (
               <Link
                 to={`/shop?q=${encodeURIComponent(product.brand)}`}
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/15 transition"
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/15 transition"
               >
                 {product.brand}
               </Link>
@@ -377,19 +393,19 @@ const ProductPage = () => {
           </div>
 
           {/* Product Name */}
-          <h1 className="text-2xl sm:text-3xl font-black text-foreground leading-snug">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             {product.name}
           </h1>
 
           {/* Price Block */}
           <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-soft">
             {priceMissing ? (
-              <div className="text-lg font-extrabold text-muted-foreground">
+              <div className="text-lg font-bold text-muted-foreground">
                 السعر قيد التحديث — المنتج غير متاح للطلب حالياً
               </div>
             ) : (
               <div className="flex items-baseline gap-3 flex-wrap">
-                <div className="font-black text-3xl sm:text-4xl text-primary tabular-price">
+                <div className="font-bold text-3xl sm:text-4xl text-price tabular-price">
                   {formatPrice(product.price)}
                 </div>
                 {product.originalPrice > product.price && (
@@ -398,7 +414,7 @@ const ProductPage = () => {
                   </div>
                 )}
                 {saved > 0 && (
-                  <span className="text-xs sm:text-sm font-extrabold text-success bg-success/10 px-2.5 py-1 rounded-lg tabular-price">
+                  <span className="text-xs sm:text-sm font-bold text-success bg-success/10 px-2.5 py-1 rounded-lg tabular-price">
                     وفر {formatPrice(saved)}
                   </span>
                 )}
@@ -433,7 +449,7 @@ const ProductPage = () => {
           {/* Compatibility */}
           {product.compatibility && (
             <div className="bg-primary/5 border border-primary/15 rounded-xl p-3.5">
-              <div className="text-xs font-extrabold text-primary mb-1">متوافق مع</div>
+              <div className="text-xs font-bold text-primary mb-1">متوافق مع</div>
               <div className="text-sm font-semibold text-foreground leading-relaxed">
                 {product.compatibility}
               </div>
@@ -461,7 +477,7 @@ const ProductPage = () => {
                 >
                   <Minus size={15} />
                 </button>
-                <span className="w-12 text-center font-extrabold text-base tabular-price">
+                <span className="w-12 text-center font-bold text-base tabular-price">
                   {quantity}
                 </span>
                 <button
@@ -481,7 +497,7 @@ const ProductPage = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div ref={buyBoxRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={handleAddToCart}
@@ -500,7 +516,7 @@ const ProductPage = () => {
                 type="button"
                 onClick={handleBuyNow}
                 disabled={!purchasable}
-                className="min-h-[52px] rounded-xl font-bold text-base bg-surface-dark hover:bg-surface-dark/90 text-white flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
+                className="min-h-[52px] rounded-xl font-bold text-base bg-card border-2 border-primary/30 text-primary hover:bg-primary/5 hover:border-primary/50 flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50"
               >
                 <span>اطلب الآن فوراً</span>
                 <ArrowLeft size={17} />
@@ -556,7 +572,7 @@ const ProductPage = () => {
                   className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-background border border-border/70 text-sm"
                 >
                   <span className="text-muted-foreground font-semibold">{spec.label}</span>
-                  <span className="font-extrabold text-foreground text-left">{spec.value}</span>
+                  <span className="font-bold text-foreground text-left">{spec.value}</span>
                 </div>
               ))}
             </div>
@@ -566,7 +582,7 @@ const ProductPage = () => {
             <div className="p-4 rounded-xl bg-background border border-border/70 flex items-start gap-3">
               <Truck size={20} className="text-primary mt-0.5 flex-shrink-0" />
               <div>
-                <div className="font-extrabold text-foreground mb-1">مدة وتكلفة الشحن</div>
+                <div className="font-bold text-foreground mb-1">مدة وتكلفة الشحن</div>
                 <p>
                   القاهرة والجيزة خلال 24-48 ساعة عمل، وباقي محافظات مصر خلال 2-5 أيام عمل. سعر
                   الشحن بيختلف من محافظة لمحافظة حسب سعر شركة الشحن، وبيظهر في صفحة إتمام الطلب
@@ -577,7 +593,7 @@ const ProductPage = () => {
             <div className="p-4 rounded-xl bg-background border border-border/70 flex items-start gap-3">
               <ShieldCheck size={20} className="text-primary mt-0.5 flex-shrink-0" />
               <div>
-                <div className="font-extrabold text-foreground mb-1">الضمان والدفع عند الاستلام</div>
+                <div className="font-bold text-foreground mb-1">الضمان والدفع عند الاستلام</div>
                 <p>
                   جميع منتجات Mobile Magic أصلية وتخضع لفحص الجودة قبل الشحن مع ضمان استبدال حقيقي وإمكانية الدفع كاش عند الاستلام.
                 </p>
@@ -592,10 +608,10 @@ const ProductPage = () => {
         <section className="mt-14">
           <div className="flex items-end justify-between gap-4 mb-6">
             <div>
-              <span className="text-xs font-extrabold text-primary uppercase tracking-wider">
+              <span className="text-xs font-bold text-primary uppercase tracking-wider">
                 قد يعجبك أيضاً
               </span>
-              <h2 className="text-2xl font-black text-foreground mt-1">منتجات مقترحة لك</h2>
+              <h2 className="text-2xl font-bold text-foreground mt-1">منتجات مقترحة لك</h2>
             </div>
             {product.category && (
               <Link
@@ -615,11 +631,16 @@ const ProductPage = () => {
         </section>
       )}
 
-      {/* Mobile Sticky Bottom Buy Bar (clear above BottomNav h-16) */}
-      <div className="md:hidden fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-md px-3.5 py-2.5 border-t border-border shadow-[0_-6px_20px_rgba(15,23,42,0.08)] z-30 flex items-center gap-2.5">
+      {/* Mobile buy bar: appears only after the page's own buttons scroll away */}
+      <div
+        className={`md:hidden fixed bottom-16 left-0 right-0 bg-card/95 backdrop-blur-md px-3.5 py-2.5 border-t border-border shadow-[0_-6px_20px_rgba(15,23,42,0.08)] z-30 flex items-center gap-2.5 transition-transform duration-200 ${
+          showStickyBuyBar ? "translate-y-0" : "translate-y-[130%] pointer-events-none"
+        }`}
+        aria-hidden={!showStickyBuyBar}
+      >
         <div className="flex-shrink-0">
           <div className="text-[10px] text-muted-foreground font-semibold">الإجمالي</div>
-          <div className="font-black text-primary text-base leading-tight tabular-price">
+          <div className="font-bold text-price text-base tabular-price">
             {priceMissing ? "—" : formatPrice(product.price * quantity)}
           </div>
         </div>
@@ -627,7 +648,7 @@ const ProductPage = () => {
           type="button"
           onClick={handleAddToCart}
           disabled={!purchasable}
-          className="flex-1 min-h-[44px] rounded-xl bg-primary/10 text-primary font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
+          className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-bold text-xs sm:text-sm shadow-float flex items-center justify-center gap-1.5 disabled:opacity-50"
         >
           <ShoppingBag size={16} />
           <span>{added ? "تمت الإضافة" : "أضف للسلة"}</span>
@@ -636,7 +657,7 @@ const ProductPage = () => {
           type="button"
           onClick={handleBuyNow}
           disabled={!purchasable}
-          className="flex-1 min-h-[44px] rounded-xl bg-primary text-primary-foreground font-extrabold text-xs sm:text-sm shadow-float flex items-center justify-center gap-1 disabled:opacity-50"
+          className="flex-1 min-h-[44px] rounded-xl bg-card border-2 border-primary/30 text-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-1 disabled:opacity-50"
         >
           <span>اطلب الآن</span>
           <ArrowLeft size={15} />

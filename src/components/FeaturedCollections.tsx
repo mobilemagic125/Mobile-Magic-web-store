@@ -70,10 +70,10 @@ const FeaturedCollections = () => {
       {/* Curated Collections Spotlight */}
       <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-7">
-          <span className="text-xs font-extrabold text-primary uppercase tracking-wider">
+          <span className="text-xs font-bold text-primary uppercase tracking-wider">
             مجموعات مختارة
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-foreground mt-1">
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
             اكتشف احتياجات موبايلك
           </h2>
         </div>
@@ -87,18 +87,18 @@ const FeaturedCollections = () => {
             >
               <div className="flex-1 min-w-0 z-10">
                 {col.price !== null && (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-primary bg-white/90 border border-primary/15 px-2.5 py-1 rounded-full mb-3 tabular-price">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary bg-white/90 border border-primary/15 px-2.5 py-1 rounded-full mb-3 tabular-price">
                     <col.icon size={13} />
                     تبدأ من {formatPrice(col.price)}
                   </span>
                 )}
-                <h3 className="text-lg sm:text-xl font-black text-foreground group-hover:text-primary transition leading-snug">
+                <h3 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition">
                   {col.title}
                 </h3>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
                   {col.subtitle}
                 </p>
-                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-primary mt-4">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-primary mt-4">
                   <span>تصفح المجموعة</span>
                   <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                 </span>
@@ -125,10 +125,10 @@ const FeaturedCollections = () => {
         <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
           <div className="flex items-end justify-between gap-4 mb-7">
             <div>
-              <span className="text-xs font-extrabold text-primary uppercase tracking-wider inline-flex items-center gap-1">
+              <span className="text-xs font-bold text-primary uppercase tracking-wider inline-flex items-center gap-1">
                 <BadgePercent size={14} /> عروض إضافية
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-foreground mt-1">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
                 منتجات عليها خصم حالياً
               </h2>
             </div>
@@ -154,7 +154,7 @@ const FeaturedCollections = () => {
         <section className="py-10 bg-card border-y border-border/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center mb-6">
-              <h2 className="text-xl sm:text-2xl font-black text-foreground">
+              <h2 className="text-xl sm:text-2xl font-bold text-foreground">
                 تسوق حسب الماركة الأصلية
               </h2>
               <p className="text-xs sm:text-sm text-muted-foreground mt-1">
@@ -166,7 +166,7 @@ const FeaturedCollections = () => {
                 <Link
                   key={brand.name}
                   to={`/shop?q=${encodeURIComponent(brand.name)}`}
-                  className="px-4 py-2.5 rounded-xl bg-background border border-border hover:border-primary hover:bg-primary/5 hover:text-primary transition text-sm font-extrabold text-foreground inline-flex items-center gap-2"
+                  className="px-4 py-2.5 rounded-xl bg-background border border-border hover:border-primary hover:bg-primary/5 hover:text-primary transition text-sm font-bold text-foreground inline-flex items-center gap-2"
                 >
                   <span>{brand.name}</span>
                   <span className="text-[11px] font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md tabular-price">
@@ -190,7 +190,7 @@ const FeaturedCollections = () => {
               <span className="inline-block text-xs font-bold text-secondary bg-secondary/15 px-3 py-1 rounded-full mb-3">
                 مساعدة سريعة قبل الشراء
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black text-white leading-snug">
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">
                 مش متأكد أي جراب أو شاحن مناسب لموبايلك؟
               </h2>
               <p className="text-white/75 text-sm sm:text-base mt-2 leading-relaxed">

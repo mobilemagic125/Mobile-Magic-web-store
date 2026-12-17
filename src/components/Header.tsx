@@ -139,7 +139,7 @@ const Header = () => {
                   className="h-9 sm:h-10 w-auto mix-blend-multiply transition-transform group-hover:scale-105"
                 />
                 <div className="leading-none">
-                  <span className="font-extrabold text-lg sm:text-xl tracking-tight text-foreground block">
+                  <span className="font-bold text-lg sm:text-xl tracking-tight text-foreground block">
                     Mobile <span className="text-primary">Magic</span>
                   </span>
                   <span className="hidden sm:block text-[10px] font-semibold text-muted-foreground mt-0.5">
@@ -209,7 +209,7 @@ const Header = () => {
                               <div className="text-xs text-muted-foreground">{item.brand}</div>
                             </div>
                             <div className="text-left flex-shrink-0">
-                              <div className="text-sm font-extrabold text-primary tabular-price">
+                              <div className="text-sm font-bold text-primary tabular-price">
                                 {formatPrice(item.price)}
                               </div>
                               {item.discount > 0 && (
@@ -252,10 +252,12 @@ const Header = () => {
                 {mobileSearchOpen ? <X size={20} /> : <Search size={20} />}
               </button>
 
+              {/* Hidden on a phone: the bottom bar already carries the wishlist
+                  and the cart, and two of each was covering the shop. */}
               <Link
                 to="/shop?wishlist=true"
                 aria-label="المفضلة"
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-foreground hover:bg-muted hover:text-primary transition relative"
+                className="hidden md:flex w-10 h-10 rounded-xl items-center justify-center text-foreground hover:bg-muted hover:text-primary transition relative"
               >
                 <Heart size={20} />
                 {wishlistCount > 0 && (
@@ -269,12 +271,12 @@ const Header = () => {
                 type="button"
                 onClick={openCart}
                 aria-label="فتح سلة المشتريات"
-                className="h-10 px-3 sm:px-3.5 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground transition flex items-center gap-2 font-bold text-sm relative"
+                className="hidden md:flex h-10 px-3.5 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-primary-foreground transition items-center gap-2 font-bold text-sm relative"
               >
                 <ShoppingBag size={19} />
                 <span className="hidden sm:inline">السلة</span>
                 {totalItems > 0 && (
-                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-extrabold flex items-center justify-center animate-count tabular-price">
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold flex items-center justify-center animate-count tabular-price">
                     {totalItems}
                   </span>
                 )}
@@ -375,7 +377,7 @@ const Header = () => {
           <SheetHeader className="p-5 border-b border-border text-right">
             <SheetTitle className="flex items-center gap-2.5 pl-8">
               <img src={logo} alt="Mobile Magic" className="h-9 w-auto mix-blend-multiply" />
-              <span className="font-extrabold text-lg">
+              <span className="font-bold text-lg">
                 Mobile <span className="text-primary">Magic</span>
               </span>
             </SheetTitle>

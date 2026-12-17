@@ -46,12 +46,12 @@ const OrderDetail = ({ order, onClose }: Props) => {
     <div className="fixed inset-0 z-50 bg-foreground/40 flex items-start justify-center overflow-y-auto p-0 sm:p-6 print:static print:block print:bg-white print:p-0">
       <div className="bg-card w-full sm:max-w-lg rounded-none sm:rounded-3xl border border-border my-0 sm:my-4 print:border-0 print:shadow-none">
         <div className="sticky top-0 bg-card border-b border-border px-4 py-3 flex items-center justify-between gap-2 print:hidden">
-          <h2 className="text-sm font-black text-foreground">طلب {order.reference}</h2>
+          <h2 className="text-sm font-bold text-foreground">طلب {order.reference}</h2>
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold"
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold"
             >
               <Printer size={14} />
               طباعة
@@ -70,13 +70,13 @@ const OrderDetail = ({ order, onClose }: Props) => {
         <div id="print-order" className="px-4 py-4 space-y-4 text-foreground">
           <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
             <div>
-              <p className="text-base font-black">{STORE_CONFIG.brandName}</p>
+              <p className="text-base font-bold">{STORE_CONFIG.brandName}</p>
               <p className="text-[11px] text-muted-foreground">
                 {STORE_CONFIG.whatsappDisplay} · {STORE_CONFIG.tagline}
               </p>
             </div>
             <div className="text-left">
-              <p className="text-sm font-black tabular-price" dir="ltr">
+              <p className="text-sm font-bold tabular-price" dir="ltr">
                 {order.reference}
               </p>
               <p className="text-[11px] text-muted-foreground">{formatWhen(order.created_at)}</p>
@@ -156,7 +156,7 @@ const OrderDetail = ({ order, onClose }: Props) => {
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">الشحن</span>
               {order.shipping_egp === null || order.shipping_egp === undefined ? (
-                <span className="font-black text-amber-700">يتأكد مع المتجر</span>
+                <span className="font-bold text-amber-700">يتأكد مع المتجر</span>
               ) : (
                 <span className="tabular-price font-bold">
                   {formatPrice(Number(order.shipping_egp))}
@@ -164,12 +164,12 @@ const OrderDetail = ({ order, onClose }: Props) => {
               )}
             </div>
             <div className="flex items-center justify-between text-base pt-1 border-t border-border">
-              <span className="font-black">
+              <span className="font-bold">
                 {order.shipping_egp === null || order.shipping_egp === undefined
                   ? "إجمالي المنتجات (قبل الشحن)"
                   : "الإجمالي"}
               </span>
-              <span className="tabular-price font-black text-primary">
+              <span className="tabular-price font-bold text-primary">
                 {formatPrice(Number(order.total_egp))}
               </span>
             </div>

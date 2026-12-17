@@ -86,6 +86,7 @@ export function mapCategoryRow(row: CategoryRow): Category {
     name,
     image: visual.image,
     tagline: visual.tagline,
+    tint: visual.tint,
     sortOrder: toNumber(row.sort_order, 999),
   };
 }

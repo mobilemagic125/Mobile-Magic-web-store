@@ -60,7 +60,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           {product.discount > 0 && (
             <span
               dir="ltr"
-              className="bg-destructive text-destructive-foreground text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg shadow-sm tabular-price"
+              className="bg-price text-white text-[11px] font-bold px-2.5 py-0.5 rounded-lg shadow-sm tabular-price"
             >
               -{product.discount}%
             </span>
@@ -120,7 +120,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
         )}
 
         <Link to={href} className="block mb-3 flex-1">
-          <h3 className="font-bold text-sm sm:text-[15px] text-foreground group-hover:text-primary transition line-clamp-2 leading-snug">
+          <h3 className="font-bold text-sm sm:text-[15px] text-foreground group-hover:text-primary transition line-clamp-2">
             {product.name}
           </h3>
         </Link>
@@ -134,13 +134,16 @@ const ProductCard = ({ product }: ProductCardProps) => {
               </div>
             ) : (
               <>
-                <div className="font-black text-primary text-base sm:text-lg leading-tight tabular-price">
+                <div className="font-bold text-price text-base sm:text-lg tabular-price">
                   {formatPrice(product.price)}
                 </div>
                 {savings > 0 && (
                   <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                     <span className="text-[11px] text-muted-foreground line-through tabular-price">
                       {formatPrice(product.originalPrice)}
+                    </span>
+                    <span className="text-[11px] font-bold text-price tabular-price">
+                      وفر {formatPrice(savings)}
                     </span>
                   </div>
                 )}

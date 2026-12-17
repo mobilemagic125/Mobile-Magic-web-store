@@ -44,6 +44,10 @@ export default {
           DEFAULT: "hsl(var(--warning))",
           foreground: "hsl(var(--warning-foreground))",
         },
+        price: {
+          DEFAULT: "hsl(var(--price))",
+          soft: "hsl(var(--price-soft))",
+        },
         "surface-dark": {
           DEFAULT: "hsl(var(--surface-dark))",
           foreground: "hsl(var(--surface-dark-foreground))",

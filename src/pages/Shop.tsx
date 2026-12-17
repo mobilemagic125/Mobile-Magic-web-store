@@ -187,7 +187,7 @@ const Shop = () => {
 
       {/* Category Filter */}
       <div className="border-t border-border pt-5">
-        <h3 className="font-extrabold text-sm text-foreground mb-3">القسم</h3>
+        <h3 className="font-bold text-sm text-foreground mb-3">القسم</h3>
         <div className="space-y-1">
           <button
             type="button"
@@ -228,7 +228,7 @@ const Shop = () => {
 
       {/* Price Range */}
       <div className="border-t border-border pt-5">
-        <h3 className="font-extrabold text-sm text-foreground mb-3">السعر (ج.م)</h3>
+        <h3 className="font-bold text-sm text-foreground mb-3">السعر (ج.م)</h3>
         <div className="flex flex-wrap gap-1.5 mb-3">
           {PRICE_PRESETS.map((preset) => {
             const active = minPrice === preset.min && maxPrice === preset.max;
@@ -279,7 +279,7 @@ const Shop = () => {
       {/* All Brands */}
       {brandFacets && brandFacets.length > 0 && (
         <div className="border-t border-border pt-5">
-          <h3 className="font-extrabold text-sm text-foreground mb-3">
+          <h3 className="font-bold text-sm text-foreground mb-3">
             الماركة ({brandFacets.length})
           </h3>
           <div className="space-y-1.5 max-h-60 overflow-y-auto pl-1">
@@ -323,7 +323,7 @@ const Shop = () => {
               <span className="text-xs font-bold text-secondary uppercase tracking-wider">
                 كتالوج Mobile Magic
               </span>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white mt-1">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mt-1">
                 {pageHeading}
               </h1>
               <p className="text-white/70 text-sm mt-1.5">
@@ -355,7 +355,7 @@ const Shop = () => {
           <aside className="hidden lg:block w-72 flex-shrink-0">
             <div className="bg-card p-5 rounded-2xl border border-border shadow-soft sticky top-36">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="font-extrabold text-base flex items-center gap-2 text-foreground">
+                <h2 className="font-bold text-base flex items-center gap-2 text-foreground">
                   <SlidersHorizontal size={17} className="text-primary" />
                   <span>فلترة المنتجات</span>
                 </h2>
@@ -410,7 +410,7 @@ const Shop = () => {
                     <SlidersHorizontal size={16} className="text-primary" />
                     <span>الفلاتر</span>
                     {activeFilterCount > 0 && (
-                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-extrabold flex items-center justify-center tabular-price">
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center tabular-price">
                         {activeFilterCount}
                       </span>
                     )}
@@ -586,7 +586,7 @@ const Shop = () => {
                 <div className="w-16 h-16 rounded-2xl bg-muted mx-auto flex items-center justify-center text-muted-foreground mb-4">
                   <Search size={28} />
                 </div>
-                <h2 className="text-lg font-extrabold text-foreground">
+                <h2 className="text-lg font-bold text-foreground">
                   مفيش منتجات مطابقة للفلاتر الحالية
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1.5 max-w-md mx-auto">
@@ -610,7 +610,7 @@ const Shop = () => {
       <Sheet open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
         <SheetContent side="right" className="w-[310px] sm:w-[360px] p-0 flex flex-col" dir="rtl">
           <SheetHeader className="p-5 border-b border-border text-right">
-            <SheetTitle className="flex items-center gap-2 text-base font-extrabold pl-8">
+            <SheetTitle className="flex items-center gap-2 text-base font-bold pl-8">
               <SlidersHorizontal size={18} className="text-primary" />
               <span>فلترة المنتجات</span>
             </SheetTitle>

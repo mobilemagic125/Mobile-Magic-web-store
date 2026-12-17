@@ -57,7 +57,7 @@ const SalesPanel = () => {
         {blocks.map((block) => (
           <div key={block.label} className="bg-card border border-border rounded-2xl p-3.5">
             <span className="text-xs text-muted-foreground block">{block.label}</span>
-            <span className="text-xl font-black text-primary tabular-price block mt-1">
+            <span className="text-xl font-bold text-primary tabular-price block mt-1">
               {formatPrice(block.value)}
             </span>
             <span className="text-[11px] text-muted-foreground tabular-price">

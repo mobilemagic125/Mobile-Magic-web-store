@@ -19,7 +19,7 @@ const Footer = () => {
                 <img src={logo} alt="Mobile Magic" className="w-full h-full object-contain" />
               </div>
               <div>
-                <span className="font-extrabold text-xl tracking-tight text-white block leading-none">
+                <span className="font-bold text-xl tracking-tight text-white block leading-none">
                   Mobile <span className="text-secondary">Magic</span>
                 </span>
                 <span className="text-xs text-white/60 mt-1 block">

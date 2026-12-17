@@ -161,7 +161,7 @@ const NewProductPanel = ({
       <div className="bg-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-border max-h-[92vh] overflow-y-auto">
         <div className="sticky top-0 bg-card border-b border-border px-5 py-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-black text-foreground">
+            <h2 className="text-base font-bold text-foreground">
               {initial ? "نسخة من منتج" : "منتج جديد"}
             </h2>
             <p className="text-[11px] text-muted-foreground mt-0.5">
@@ -423,7 +423,7 @@ const NewProductPanel = ({
               type="button"
               onClick={() => void handleSave()}
               disabled={saving}
-              className="flex-1 min-h-[48px] bg-primary text-primary-foreground font-extrabold rounded-xl disabled:opacity-70"
+              className="flex-1 min-h-[48px] bg-primary text-primary-foreground font-bold rounded-xl disabled:opacity-70"
             >
               {saving ? "بيتحفظ..." : "حفظ المنتج"}
             </button>

@@ -37,7 +37,7 @@ const TrustBanner = () => {
                 <item.icon size={21} />
               </div>
               <div className="min-w-0">
-                <h2 className="text-xs sm:text-sm font-extrabold text-foreground leading-snug">
+                <h2 className="text-xs sm:text-sm font-bold text-foreground">
                   {item.title}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5 leading-relaxed">

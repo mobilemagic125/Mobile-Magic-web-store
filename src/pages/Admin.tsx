@@ -53,19 +53,19 @@ function SummaryStrip({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-card border border-border rounded-2xl p-3.5">
           <span className="text-xs text-muted-foreground block">طلبات النهارده</span>
-          <span className="text-xl font-black text-foreground tabular-price">
+          <span className="text-xl font-bold text-foreground tabular-price">
             {summary?.todayOrders ?? "—"}
           </span>
         </div>
         <div className="bg-card border border-border rounded-2xl p-3.5">
           <span className="text-xs text-muted-foreground block">قيمة النهارده</span>
-          <span className="text-xl font-black text-primary tabular-price">
+          <span className="text-xl font-bold text-primary tabular-price">
             {summary ? formatPrice(summary.todayValue) : "—"}
           </span>
         </div>
         <div className="bg-card border border-border rounded-2xl p-3.5">
           <span className="text-xs text-muted-foreground block">مستنية تأكيد</span>
-          <span className="text-xl font-black text-amber-600 tabular-price">
+          <span className="text-xl font-bold text-amber-600 tabular-price">
             {summary?.pendingOrders ?? "—"}
           </span>
           {(summary?.unpricedShipping ?? 0) > 0 && (
@@ -76,7 +76,7 @@ function SummaryStrip({
         </div>
         <div className="bg-card border border-border rounded-2xl p-3.5">
           <span className="text-xs text-muted-foreground block">منتجات خلصت</span>
-          <span className="text-xl font-black text-rose-600 tabular-price">
+          <span className="text-xl font-bold text-rose-600 tabular-price">
             {summary?.zeroStock ?? "—"}
           </span>
         </div>
@@ -173,7 +173,7 @@ const Admin = () => {
           <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-4">
             <ClipboardList size={26} />
           </div>
-          <h1 className="text-xl font-black text-foreground mb-1">لوحة المتجر</h1>
+          <h1 className="text-xl font-bold text-foreground mb-1">لوحة المتجر</h1>
           <p className="text-xs text-muted-foreground mb-5">
             دخول مالك المتجر فقط. الطلبات والتعديلات مش متاحة لأي حد تاني.
           </p>
@@ -213,7 +213,7 @@ const Admin = () => {
           <button
             type="submit"
             disabled={signingIn}
-            className="w-full min-h-[50px] mt-5 bg-primary text-primary-foreground font-extrabold rounded-xl disabled:opacity-70"
+            className="w-full min-h-[50px] mt-5 bg-primary text-primary-foreground font-bold rounded-xl disabled:opacity-70"
           >
             {signingIn ? "بيتم الدخول..." : "دخول"}
           </button>
@@ -236,7 +236,7 @@ const Admin = () => {
       <div className="max-w-4xl mx-auto px-4 py-6 pb-20">
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
-            <h1 className="text-2xl font-black text-foreground">لوحة المتجر</h1>
+            <h1 className="text-2xl font-bold text-foreground">لوحة المتجر</h1>
             <p className="text-xs text-muted-foreground mt-1" dir="ltr">
               {sessionEmail}
             </p>
@@ -278,7 +278,7 @@ const Admin = () => {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-sm font-extrabold border transition ${
+              className={`inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-sm font-bold border transition ${
                 tab === id
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"

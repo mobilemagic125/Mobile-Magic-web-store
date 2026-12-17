@@ -11,10 +11,10 @@ const Categories = () => {
     <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="flex items-end justify-between gap-4 mb-7">
         <div>
-          <span className="text-xs font-extrabold text-primary uppercase tracking-wider">
+          <span className="text-xs font-bold text-primary uppercase tracking-wider">
             الأقسام الرئيسية
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-foreground mt-1">
+          <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">
             تسوق حسب الفئة
           </h2>
         </div>
@@ -41,7 +41,7 @@ const Categories = () => {
               <Link
                 key={cat.id}
                 to={`/shop?category=${encodeURIComponent(cat.id)}`}
-                className="group bg-card border border-border/90 hover:border-primary/40 rounded-2xl p-3 flex flex-col items-center text-center shadow-soft hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300"
+                className={`group bg-gradient-to-br ${cat.tint} bg-card border rounded-2xl p-3 flex flex-col items-center text-center shadow-soft hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300`}
               >
                 <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-xl bg-white border border-border/60 p-2 mb-2.5 flex items-center justify-center overflow-hidden group-hover:border-primary/30 transition">
                   <img
@@ -54,7 +54,7 @@ const Categories = () => {
                     className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300"
                   />
                 </div>
-                <span className="text-xs sm:text-sm font-extrabold text-foreground group-hover:text-primary transition leading-tight">
+                <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition leading-tight">
                   {cat.name}
                 </span>
                 {typeof count === "number" && (

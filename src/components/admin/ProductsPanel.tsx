@@ -254,7 +254,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
       <div className="bg-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-border max-h-[92vh] overflow-y-auto">
         <div className="sticky top-0 bg-card border-b border-border px-5 py-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-black text-foreground">تعديل المنتج</h2>
+            <h2 className="text-base font-bold text-foreground">تعديل المنتج</h2>
             <p className="text-[11px] text-muted-foreground tabular-price mt-0.5" dir="ltr">
               {product.sku}
             </p>
@@ -394,7 +394,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
                 type="button"
                 onClick={() => void toggleVisibility()}
                 disabled={busyVisibility}
-                className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-xs font-extrabold border flex-shrink-0 disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-xs font-bold border flex-shrink-0 disabled:opacity-60 ${
                   visible
                     ? "bg-card border-border text-foreground"
                     : "bg-primary text-primary-foreground border-primary"
@@ -527,7 +527,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="flex-1 min-h-[48px] bg-primary text-primary-foreground font-extrabold rounded-xl disabled:opacity-70"
+            className="flex-1 min-h-[48px] bg-primary text-primary-foreground font-bold rounded-xl disabled:opacity-70"
           >
             {saving ? "بيتحفظ..." : "حفظ"}
           </button>
@@ -643,7 +643,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
       <div className="grid grid-cols-2 gap-3 mb-4">
         <div className="bg-card border border-border rounded-2xl p-3.5">
           <span className="text-xs text-muted-foreground block">خلص من المخزن</span>
-          <span className="text-xl font-black text-rose-600 tabular-price">
+          <span className="text-xl font-bold text-rose-600 tabular-price">
             {summary?.zeroStock ?? 0}
           </span>
         </div>
@@ -651,7 +651,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
           <span className="text-xs text-muted-foreground block">
             قرب يخلص ({summary?.lowThreshold ?? 5} أو أقل)
           </span>
-          <span className="text-xl font-black text-amber-600 tabular-price">
+          <span className="text-xl font-bold text-amber-600 tabular-price">
             {summary?.lowStock ?? 0}
           </span>
         </div>
@@ -660,7 +660,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
       <button
         type="button"
         onClick={() => setAdding(true)}
-        className="w-full min-h-[48px] mb-3 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-extrabold rounded-xl"
+        className="w-full min-h-[48px] mb-3 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground font-bold rounded-xl"
       >
         <Plus size={16} />
         منتج جديد
@@ -726,7 +726,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     <span
-                      className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${LEVEL_STYLES[level]}`}
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${LEVEL_STYLES[level]}`}
                     >
                       {stockLabel(product.stock)}
                     </span>
@@ -734,7 +734,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
                       {formatPrice(Number(product.price_egp ?? 0))}
                     </span>
                     {!product.is_active && (
-                      <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full border bg-muted text-muted-foreground border-border">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-muted text-muted-foreground border-border">
                         متخبي
                       </span>
                     )}
@@ -768,7 +768,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
                       type="button"
                       onClick={() => void saveStock(product)}
                       disabled={savingSku === product.sku}
-                      className="h-[38px] px-3 rounded-lg bg-primary text-primary-foreground text-xs font-extrabold disabled:opacity-60"
+                      className="h-[38px] px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
                     >
                       {savingSku === product.sku ? "..." : "حفظ"}
                     </button>

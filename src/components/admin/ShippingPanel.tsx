@@ -142,7 +142,7 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
       <div className="bg-card border border-border rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-1">
           <Truck size={16} className="text-primary" />
-          <h2 className="font-extrabold text-foreground">الشحن حسب المحافظة</h2>
+          <h2 className="font-bold text-foreground">الشحن حسب المحافظة</h2>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           اكتب سعر الشحن اللي بتاخده شركة الشحن لكل محافظة. المحافظة اللي من غير سعر، الطلب

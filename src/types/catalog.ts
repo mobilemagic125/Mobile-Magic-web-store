@@ -36,6 +36,8 @@ export interface Category {
   name: string;
   image: string;
   tagline: string;
+  /** Soft gradient classes that tint the category tile. */
+  tint: string;
   sortOrder: number;
 }
 

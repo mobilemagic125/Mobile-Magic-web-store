@@ -15,11 +15,11 @@ const FlashSale = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-destructive bg-destructive/10 px-3 py-1 rounded-full mb-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-destructive bg-destructive/10 px-3 py-1 rounded-full mb-2">
               <Flame size={14} />
               <span>خصومات على منتجات مختارة</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-foreground">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
               أقوى عروض اليوم
             </h2>
             <p className="text-sm text-muted-foreground mt-1">

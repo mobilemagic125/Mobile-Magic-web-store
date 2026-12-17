@@ -52,6 +52,14 @@ const QUICK_PROMPTS = [
 const ChatBot = () => {
   const location = useLocation();
   const isProductPage = location.pathname.startsWith("/product/");
+  // Checkout is a form: nothing floats over it. On a product page the phone
+  // already has its own buy bar and a WhatsApp button in the page.
+  const isCheckout = location.pathname.startsWith("/checkout");
+  const dockVisibility = isCheckout
+    ? "hidden"
+    : isProductPage
+      ? "hidden md:flex"
+      : "flex";
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -98,23 +106,20 @@ const ChatBot = () => {
     }
   };
 
-  // Shift floating dock higher on mobile ProductPage to stay clear of the sticky buy bar
-  const dockBottomClass = isProductPage ? "bottom-36 md:bottom-6" : "bottom-20 md:bottom-6";
+  const dockBottomClass = "bottom-20 md:bottom-6";
   const windowBottomClass = isProductPage ? "bottom-52 md:bottom-24" : "bottom-36 md:bottom-24";
 
   return (
     <>
       {/* Unified Floating Action Dock (WhatsApp + AI Assistant) */}
       <div
-        className={`fixed ${dockBottomClass} left-3 md:left-6 z-40 flex flex-col sm:flex-row items-center gap-2 sm:gap-2.5`}
+        className={`fixed ${dockBottomClass} left-3 md:left-6 z-40 ${dockVisibility} flex-col sm:flex-row items-center gap-2 sm:gap-2.5`}
       >
         <a
           href={buildWhatsAppUrl("أهلاً Mobile Magic، محتاج مساعدة في اختيار منتج")}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${
-            isProductPage ? "hidden md:flex" : "flex"
-          } w-11 h-11 md:w-14 md:h-14 rounded-full items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition text-white`}
+          className="flex w-11 h-11 md:w-14 md:h-14 rounded-full items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition text-white"
           aria-label="تواصل عبر واتساب"
           style={{ backgroundColor: "#25D366" }}
         >

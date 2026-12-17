@@ -143,7 +143,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
             type="button"
             onClick={() => void addCategory()}
             disabled={adding}
-            className="inline-flex items-center gap-1.5 h-[46px] px-3 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 h-[46px] px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
           >
             <Plus size={14} />
             ضيف
@@ -177,7 +177,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                     type="button"
                     onClick={() => void saveName(row.slug)}
                     disabled={busySlug === row.slug}
-                    className="h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-extrabold disabled:opacity-60"
+                    className="h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
                   >
                     حفظ
                   </button>

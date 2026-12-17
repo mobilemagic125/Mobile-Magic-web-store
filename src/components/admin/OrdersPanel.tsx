@@ -160,7 +160,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
             key={option.id}
             type="button"
             onClick={() => setRange(option.id)}
-            className={`h-8 px-3 rounded-full text-[11px] font-extrabold border transition ${
+            className={`h-8 px-3 rounded-full text-[11px] font-bold border transition ${
               range === option.id
                 ? "bg-foreground text-background border-foreground"
                 : "bg-card text-foreground border-border"
@@ -184,7 +184,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
               key={chip.value}
               type="button"
               onClick={() => setStatusFilter(chip.value)}
-              className={`h-9 px-3.5 rounded-full text-xs font-extrabold border transition ${
+              className={`h-9 px-3.5 rounded-full text-xs font-bold border transition ${
                 statusFilter === chip.value
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"
@@ -235,11 +235,11 @@ const OrdersPanel = ({ onChanged }: Props) => {
             <div key={order.id} className="bg-card border border-border rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-sm font-black text-foreground tabular-price">
+                  <span className="text-sm font-bold text-foreground tabular-price">
                     {order.reference}
                   </span>
                   <span
-                    className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full border ${
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                       STATUS_STYLES[order.status] ?? "bg-muted text-foreground border-border"
                     }`}
                   >
@@ -315,14 +315,14 @@ const OrdersPanel = ({ onChanged }: Props) => {
                 <div className="text-xs text-muted-foreground tabular-price">
                   مجموع المنتجات {formatPrice(itemTotal)} ·{" "}
                   {order.shipping_egp === null || order.shipping_egp === undefined ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 font-black text-amber-700">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 font-bold text-amber-700">
                       الشحن يتأكد مع المتجر
                     </span>
                   ) : (
                     <>الشحن {formatPrice(Number(order.shipping_egp))}</>
                   )}{" "}
                   ·{" "}
-                  <span className="text-sm font-black text-primary">
+                  <span className="text-sm font-bold text-primary">
                     {formatPrice(Number(order.total_egp))}
                   </span>
                 </div>

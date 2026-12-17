@@ -39,7 +39,7 @@ const CartDrawer = () => {
       >
         <SheetHeader className="px-5 py-4 border-b border-border text-right">
           <div className="flex items-center justify-between pl-8">
-            <SheetTitle className="flex items-center gap-2.5 text-lg font-extrabold text-foreground">
+            <SheetTitle className="flex items-center gap-2.5 text-lg font-bold text-foreground">
               <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                 <ShoppingBag size={18} />
               </span>
@@ -73,7 +73,7 @@ const CartDrawer = () => {
             <div className="w-20 h-20 rounded-2xl bg-muted flex items-center justify-center text-muted-foreground mb-5">
               <ShoppingBag size={34} />
             </div>
-            <h3 className="text-lg font-extrabold text-foreground mb-1.5">سلتك فاضية حالياً</h3>
+            <h3 className="text-lg font-bold text-foreground mb-1.5">سلتك فاضية حالياً</h3>
             <p className="text-sm text-muted-foreground max-w-xs mb-6 leading-relaxed">
               تصفح إكسسوارات الموبايل الأصلية من جرابات وشواحن وسماعات بأفضل الأسعار في مصر.
             </p>
@@ -148,7 +148,7 @@ const CartDrawer = () => {
                       </div>
 
                       <div className="text-left">
-                        <div className="font-extrabold text-sm text-primary tabular-price">
+                        <div className="font-bold text-sm text-price tabular-price">
                           {formatPrice(product.price * quantity)}
                         </div>
                         {product.originalPrice > product.price && (
@@ -187,7 +187,7 @@ const CartDrawer = () => {
                 </div>
                 <div className="flex justify-between items-baseline pt-2 border-t border-border">
                   <span className="font-bold text-foreground">إجمالي المنتجات</span>
-                  <span className="font-black text-xl text-primary tabular-price">
+                  <span className="font-bold text-xl text-price tabular-price">
                     {formatPrice(totalPrice)}
                   </span>
                 </div>

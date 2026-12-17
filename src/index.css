@@ -35,6 +35,11 @@
     --warning: 38 92% 48%;
     --warning-foreground: 0 0% 100%;
 
+    /* The one warm accent: prices and offer badges, so money reads as money
+       against a shop that is otherwise all navy and royal blue. */
+    --price: 22 92% 47%;
+    --price-soft: 32 100% 62%;
+
     --surface-dark: 222 47% 9%;
     --surface-dark-foreground: 210 40% 98%;
 
@@ -68,6 +73,13 @@
   body {
     @apply bg-background text-foreground font-cairo antialiased selection:bg-primary/15 selection:text-primary;
     overflow-x: clip;
+  }
+
+  /* One family, one weight for headings, and room between the lines. */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0;
   }
 
   .hide-scrollbar::-webkit-scrollbar {
@@ -124,6 +136,17 @@
 }
 
 @layer utilities {
+  /* Body copy reads at 15px on a phone instead of 14px. */
+  .text-sm {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .text-xs {
+    font-size: 0.8125rem;
+    line-height: 1.55;
+  }
+
   @keyframes pulse-soft {
     0%, 100% { transform: scale(1); opacity: 1; }
     50% { transform: scale(1.06); opacity: 0.85; }

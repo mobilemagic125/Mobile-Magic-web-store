@@ -212,7 +212,7 @@ const Checkout = () => {
             <CheckCircle2 size={36} />
           </div>
           <span
-            className={`inline-block text-xs font-extrabold px-3 py-1 rounded-full mb-2 tabular-price ${
+            className={`inline-block text-xs font-bold px-3 py-1 rounded-full mb-2 tabular-price ${
               submittedOrder.recorded
                 ? "bg-primary/10 text-primary"
                 : "bg-destructive/10 text-destructive"
@@ -220,7 +220,7 @@ const Checkout = () => {
           >
             {submittedOrder.recorded ? "رقم الطلب" : "رقم مؤقت"}: {submittedOrder.reference}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-foreground mb-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
             {submittedOrder.recorded ? "تم تسجيل طلبك بنجاح!" : "طلبك جاهز، لكن لسه ما اتسجلش"}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto">
@@ -233,7 +233,7 @@ const Checkout = () => {
 
           {!submittedOrder.recorded && (
             <div className="mt-5 text-right bg-destructive/10 border border-destructive/25 rounded-2xl p-4">
-              <p className="text-sm font-extrabold text-destructive mb-1">
+              <p className="text-sm font-bold text-destructive mb-1">
                 الطلب لم يُسجل في قاعدة بيانات المتجر
               </p>
               <p className="text-xs text-foreground/80 leading-relaxed">
@@ -305,7 +305,7 @@ const Checkout = () => {
                 المنتجات اللي فوق مش شامل الشحن.
               </div>
             )}
-            <div className="border-t border-border pt-3 flex items-center justify-between font-black text-lg text-primary">
+            <div className="border-t border-border pt-3 flex items-center justify-between font-bold text-lg text-price">
               <span>
                 {submittedOrder.shippingCost === null
                   ? "إجمالي المنتجات"
@@ -342,7 +342,7 @@ const Checkout = () => {
         <div className="w-20 h-20 rounded-2xl bg-muted mx-auto flex items-center justify-center text-muted-foreground mb-5">
           <ShoppingBag size={36} />
         </div>
-        <h1 className="text-2xl font-black text-foreground mb-2">سلة المشتريات فاضية</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-2">سلة المشتريات فاضية</h1>
         <p className="text-sm text-muted-foreground mb-6">
           أضف المنتجات التي تحتاجها من المتجر ثم عد هنا لإتمام طلبك بكل سهولة.
         </p>
@@ -366,18 +366,18 @@ const Checkout = () => {
       />
 
       <div className="mb-7">
-        <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-success bg-success/10 px-3 py-1 rounded-full mb-2">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-success bg-success/10 px-3 py-1 rounded-full mb-2">
           <Lock size={13} />
           <span>طلب آمن بدون بطاقة بنكية — الدفع عند الاستلام</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-foreground">إتمام الطلب</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">إتمام الطلب</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
         {/* Order Summary (Shown cleanly first on mobile? No, sticky right on desktop & accessible) */}
         <div className="lg:col-span-5 lg:order-2">
           <div className="bg-card p-5 sm:p-6 rounded-2xl border border-border shadow-soft lg:sticky lg:top-32">
-            <h2 className="text-lg font-extrabold border-b border-border pb-3.5 mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-bold border-b border-border pb-3.5 mb-4 flex items-center justify-between">
               <span>ملخص الطلب</span>
               <span className="text-xs font-bold text-muted-foreground tabular-price">
                 {items.reduce((s, i) => s + i.quantity, 0)} قطعة
@@ -438,7 +438,7 @@ const Checkout = () => {
                       </button>
                     </div>
                   </div>
-                  <div className="font-extrabold text-sm text-foreground tabular-price flex-shrink-0">
+                  <div className="font-bold text-sm text-foreground tabular-price flex-shrink-0">
                     {formatPrice(item.product.price * item.quantity)}
                   </div>
                 </div>
@@ -490,8 +490,8 @@ const Checkout = () => {
             </div>
 
             <div className="border-t border-border mt-4 pt-4 flex justify-between items-baseline">
-              <span className="font-extrabold text-base text-foreground">الإجمالي</span>
-              <span className="font-black text-2xl text-primary tabular-price">
+              <span className="font-bold text-base text-foreground">الإجمالي</span>
+              <span className="font-bold text-2xl text-price tabular-price">
                 {formatPrice(finalTotal)}
               </span>
             </div>
@@ -500,7 +500,7 @@ const Checkout = () => {
 
         {/* Shipping Form */}
         <div className="lg:col-span-7 lg:order-1 bg-card p-5 sm:p-7 rounded-2xl border border-border shadow-soft">
-          <h2 className="text-lg font-extrabold border-b border-border pb-3.5 mb-5">
+          <h2 className="text-lg font-bold border-b border-border pb-3.5 mb-5">
             بيانات التوصيل
           </h2>
 
@@ -654,7 +654,7 @@ const Checkout = () => {
 
             {/* Payment Method */}
             <div className="pt-4">
-              <h2 className="text-lg font-extrabold border-b border-border pb-3 mb-4">طريقة الدفع</h2>
+              <h2 className="text-lg font-bold border-b border-border pb-3 mb-4">طريقة الدفع</h2>
               <label className="flex items-center gap-3.5 p-4 border-2 border-primary bg-primary/5 rounded-2xl cursor-pointer">
                 <input
                   type="radio"
@@ -663,7 +663,7 @@ const Checkout = () => {
                   className="accent-primary w-5 h-5"
                 />
                 <div className="flex-1">
-                  <span className="font-extrabold text-foreground block">
+                  <span className="font-bold text-foreground block">
                     الدفع عند الاستلام (كاش)
                   </span>
                   <span className="text-xs text-muted-foreground">
@@ -690,7 +690,7 @@ const Checkout = () => {
             <button
               type="submit"
               disabled={submitting || !governorateId}
-              className="w-full min-h-[54px] bg-success hover:bg-success/90 text-success-foreground font-extrabold rounded-xl shadow-lg transition text-base sm:text-lg flex justify-center items-center gap-2 mt-2 disabled:opacity-70"
+              className="w-full min-h-[54px] bg-success hover:bg-success/90 text-success-foreground font-bold rounded-xl shadow-lg transition text-base sm:text-lg flex justify-center items-center gap-2 mt-2 disabled:opacity-70"
             >
               <CheckCircle2 size={20} />
               <span>

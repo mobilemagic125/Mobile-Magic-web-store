@@ -25,7 +25,11 @@ import repairToolsImg from "@/assets/products/repair-tools.png";
 export interface CategoryVisual {
   image: string;
   tagline: string;
+  /** Soft gradient the category tile is tinted with. */
+  tint: string;
 }
+
+const DEFAULT_TINT = "from-slate-500/10 to-slate-400/10 border-slate-200/70";
 
 export const PLACEHOLDER_PRODUCT_IMAGE = "/placeholder.svg";
 
@@ -33,21 +37,21 @@ const VISUALS_BY_SLUG: Record<string, CategoryVisual> = {
   // The slugs the shop actually uses, keyed directly so a category never falls
   // back to a placeholder because its Arabic name happens to be spelled
   // differently from an old one.
-  "camera-lens-protectors": { image: cameraLensImg, tagline: "حماية لعدسة الكاميرا" },
-  "holders-stands": { image: holderStandImg, tagline: "حوامل وستاندات ثابتة" },
-  "lighting-photo": { image: lightingImg, tagline: "إضاءة للتصوير والفيديو" },
-  "watches-accessories": { image: watchImg, tagline: "ساعات ذكية وأحزمة" },
-  "accessories-other": { image: miscAccessoryImg, tagline: "كل الإكسسوارات المتنوعة" },
-  "repair-tools": { image: repairToolsImg, tagline: "أدوات التصليح والأغشية" },
-  cases: { image: glitterCaseImg, tagline: "حماية وأناقة لكل الموبايلات" },
-  powerbanks: { image: powerbankImg, tagline: "طاقة وشحن سريع طوال اليوم" },
-  earbuds: { image: headphonesImg, tagline: "صوت نقي وعزل ضوضاء" },
-  cables: { image: cableImg, tagline: "شحن سريع ونقل بيانات آمن" },
-  screens: { image: screenProtectorImg, tagline: "زجاج مقوى 9H ضد الخدوش" },
-  chargers: { image: chargerImg, tagline: "شحن فائق GaN و PD" },
-  flashdrives: { image: sandiskFlashImg, tagline: "تخزين ونقل سريع USB-C" },
-  handsfree: { image: handsfreeImg, tagline: "سماعات سلكية واضحة للمكالمات" },
-  accessories: { image: phoneHolderImg, tagline: "حوامل وإكسسوارات عملية" },
+  "camera-lens-protectors": { image: cameraLensImg, tagline: "حماية لعدسة الكاميرا", tint: "from-sky-500/10 to-blue-400/10 border-sky-200/70" },
+  "holders-stands": { image: holderStandImg, tagline: "حوامل وستاندات ثابتة", tint: "from-teal-500/10 to-cyan-400/10 border-teal-200/70" },
+  "lighting-photo": { image: lightingImg, tagline: "إضاءة للتصوير والفيديو", tint: "from-amber-500/10 to-yellow-400/10 border-amber-200/70" },
+  "watches-accessories": { image: watchImg, tagline: "ساعات ذكية وأحزمة", tint: "from-slate-500/10 to-sky-400/10 border-slate-200/70" },
+  "accessories-other": { image: miscAccessoryImg, tagline: "كل الإكسسوارات المتنوعة", tint: "from-fuchsia-500/10 to-pink-400/10 border-fuchsia-200/70" },
+  "repair-tools": { image: repairToolsImg, tagline: "أدوات التصليح والأغشية", tint: "from-slate-500/10 to-zinc-400/10 border-slate-200/70" },
+  cases: { image: glitterCaseImg, tagline: "حماية وأناقة لكل الموبايلات", tint: "from-indigo-500/10 to-sky-400/10 border-indigo-200/70" },
+  powerbanks: { image: powerbankImg, tagline: "طاقة وشحن سريع طوال اليوم", tint: "from-emerald-500/10 to-teal-400/10 border-emerald-200/70" },
+  earbuds: { image: headphonesImg, tagline: "صوت نقي وعزل ضوضاء", tint: "from-violet-500/10 to-indigo-400/10 border-violet-200/70" },
+  cables: { image: cableImg, tagline: "شحن سريع ونقل بيانات آمن", tint: "from-blue-500/10 to-cyan-400/10 border-blue-200/70" },
+  screens: { image: screenProtectorImg, tagline: "زجاج مقوى 9H ضد الخدوش", tint: "from-cyan-500/10 to-emerald-400/10 border-cyan-200/70" },
+  chargers: { image: chargerImg, tagline: "شحن فائق GaN و PD", tint: "from-amber-500/10 to-orange-400/10 border-amber-200/70" },
+  flashdrives: { image: sandiskFlashImg, tagline: "تخزين ونقل سريع USB-C", tint: "from-rose-500/10 to-orange-400/10 border-rose-200/70" },
+  handsfree: { image: handsfreeImg, tagline: "سماعات سلكية واضحة للمكالمات", tint: "from-violet-500/10 to-fuchsia-400/10 border-violet-200/70" },
+  accessories: { image: phoneHolderImg, tagline: "حوامل وإكسسوارات عملية", tint: "from-teal-500/10 to-sky-400/10 border-teal-200/70" },
 };
 
 /** Slug first, then the Arabic category name, then the placeholder. */
@@ -70,5 +74,5 @@ export function getCategoryVisual(slug: string, name = ""): CategoryVisual {
   const byName = VISUALS_BY_NAME.find((entry) => name.includes(entry.match));
   if (byName) return byName.visual;
 
-  return { image: PLACEHOLDER_PRODUCT_IMAGE, tagline: "" };
+  return { image: PLACEHOLDER_PRODUCT_IMAGE, tagline: "", tint: DEFAULT_TINT };
 }

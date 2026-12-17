@@ -38,11 +38,11 @@ const HomeProductRow = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6 sm:mb-7">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-primary uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary uppercase tracking-wider">
               <Icon size={14} />
               {eyebrow}
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-foreground mt-1">{title}</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground mt-1">{title}</h2>
             <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
           </div>
 

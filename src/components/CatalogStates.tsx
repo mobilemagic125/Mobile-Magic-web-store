@@ -33,7 +33,7 @@ export const CatalogErrorPanel = ({
     <div className="w-14 h-14 rounded-2xl bg-destructive/10 text-destructive mx-auto flex items-center justify-center mb-4">
       <AlertTriangle size={26} />
     </div>
-    <h2 className="text-lg font-extrabold text-foreground">تعذر تحميل المنتجات</h2>
+    <h2 className="text-lg font-bold text-foreground">تعذر تحميل المنتجات</h2>
     <p className="text-sm text-muted-foreground mt-1.5 max-w-lg mx-auto leading-relaxed">{message}</p>
     {onRetry && (
       <button
