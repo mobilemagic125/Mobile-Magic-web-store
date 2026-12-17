@@ -132,6 +132,12 @@ const GOVERNORATE_NAMES: Record<string, string> = {
   "new-valley": "الوادي الجديد",
 };
 
+/** A whole number for the subject line: no decimals, no currency symbol. */
+function plainAmount(value: number | undefined): string {
+  if (typeof value !== "number" || !Number.isFinite(value)) return "0";
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
 function governorateName(id: string): string {
   return GOVERNORATE_NAMES[id] ?? id;
 }
@@ -196,7 +202,9 @@ async function sendOrderAlert(order: OrderAlertInput): Promise<void> {
       body: JSON.stringify({
         from: "onboarding@resend.dev",
         to: ["mahmoudslamaai1@gmail.com"],
-        subject: `طلب جديد ${order.reference} — ${money(order.total)}`,
+        // Arabic only, with plain digits: Latin letters in the subject scramble
+        // the bidi order inside a phone notification.
+        subject: `طلب جديد رقم ${order.reference.replace(/^MM-/, "")} بمبلغ ${plainAmount(order.total)} جنيه`,
         text: body,
       }),
     });
