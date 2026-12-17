@@ -101,6 +101,41 @@ interface OrderAlertInput {
   total?: number;
 }
 
+/** Governorate id to the name the owner reads in the alert. */
+const GOVERNORATE_NAMES: Record<string, string> = {
+  cairo: "القاهرة",
+  giza: "الجيزة",
+  alex: "الإسكندرية",
+  qalyubia: "القليوبية",
+  dakahlia: "الدقهلية",
+  sharqia: "الشرقية",
+  gharbia: "الغربية",
+  monufia: "المنوفية",
+  beheira: "البحيرة",
+  "kafr-el-sheikh": "كفر الشيخ",
+  damietta: "دمياط",
+  ismailia: "الإسماعيلية",
+  "port-said": "بورسعيد",
+  suez: "السويس",
+  fayoum: "الفيوم",
+  "beni-suef": "بني سويف",
+  minya: "المنيا",
+  asyut: "أسيوط",
+  sohag: "سوهاج",
+  qena: "قنا",
+  luxor: "الأقصر",
+  aswan: "أسوان",
+  "red-sea": "البحر الأحمر",
+  matrouh: "مطروح",
+  "north-sinai": "شمال سيناء",
+  "south-sinai": "جنوب سيناء",
+  "new-valley": "الوادي الجديد",
+};
+
+function governorateName(id: string): string {
+  return GOVERNORATE_NAMES[id] ?? id;
+}
+
 function money(value: number | undefined): string {
   return typeof value === "number" && Number.isFinite(value) ? `${value} ج.م` : "—";
 }
@@ -136,14 +171,14 @@ async function sendOrderAlert(order: OrderAlertInput): Promise<void> {
       `الاسم: ${order.name}`,
       `الموبايل: ${order.phone}`,
       order.altPhone ? `رقم بديل: ${order.altPhone}` : "",
-      `المحافظة: ${order.governorate}`,
+      `المحافظة: ${governorateName(order.governorate)}`,
       `العنوان: ${order.address}`,
       order.notes ? `ملاحظات: ${order.notes}` : "",
       "",
       "المنتجات:",
       ...lines,
       "",
-      `المنتجات: ${money(order.subtotal)}`,
+      `المجموع الفرعي: ${money(order.subtotal)}`,
       `الشحن: ${money(order.shipping)}`,
       `الإجمالي عند الاستلام: ${money(order.total)}`,
       "",
