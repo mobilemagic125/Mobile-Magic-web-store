@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   fetchBestsellers,
   fetchBrandFacets,
+  fetchCompatibilityFacets,
   fetchCategories,
   fetchCategoryCounts,
   fetchCategoryMinPrices,
@@ -26,6 +27,7 @@ export const catalogKeys = {
   categoryCounts: (slugs: string[]) => ["catalog", "category-counts", slugs.join("|")] as const,
   productCount: ["catalog", "product-count"] as const,
   brandFacets: ["catalog", "brand-facets"] as const,
+  compatibilityFacets: ["catalog", "compatibility-facets"] as const,
   products: (query: ProductQuery) => ["catalog", "products", query] as const,
   product: (sku: string) => ["catalog", "product", sku] as const,
   related: (sku: string) => ["catalog", "related", sku] as const,
@@ -65,6 +67,15 @@ export function useBrandFacets() {
   return useQuery({
     queryKey: catalogKeys.brandFacets,
     queryFn: fetchBrandFacets,
+    staleTime: THIRTY_MINUTES,
+  });
+}
+
+/** The handsets the catalogue fits, for the «موبايلك إيه؟» filter. */
+export function useCompatibilityFacets() {
+  return useQuery({
+    queryKey: catalogKeys.compatibilityFacets,
+    queryFn: fetchCompatibilityFacets,
     staleTime: THIRTY_MINUTES,
   });
 }

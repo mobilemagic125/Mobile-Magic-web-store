@@ -101,7 +101,9 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
 
   // A search goes to Postgres, which splits it into words and folds Arabic
   // spellings. Only if the database cannot answer does the browser filter.
-  if (term) {
+  // With a handset chosen the query stays here, so the model narrows the same
+  // request instead of being dropped by the search function.
+  if (term && !query.model) {
     const searched = await searchProducts(query, term);
     if (searched) return searched;
   }
@@ -109,6 +111,7 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
   let builder = buildProductSelect().not("is_active", "is", false);
 
   if (query.category) builder = builder.eq("category_slug", query.category);
+  if (query.model) builder = builder.ilike("compatibility", `%${query.model}%`);
   if (query.dealsOnly) builder = builder.not("compare_price_egp", "is", null);
   if (typeof query.minPrice === "number" && Number.isFinite(query.minPrice)) {
     builder = builder.gte("price_egp", query.minPrice);
@@ -382,6 +385,38 @@ export async function fetchBrandFacets(): Promise<{ name: string; count: number 
   return [...counts.entries()]
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/**
+ * The handsets the catalogue says it fits: the distinct `compatibility` values.
+ * Read in pages because the API caps one response at 1000 rows, and only that
+ * column is requested.
+ */
+export async function fetchCompatibilityFacets(): Promise<string[]> {
+  ensureConfigured();
+  const PAGE = 1000;
+  const values = new Set<string>();
+
+  for (let from = 0; from < 5000; from += PAGE) {
+    const { data, error } = await supabase
+      .from("products")
+      .select("compatibility")
+      .not("is_active", "is", false)
+      .not("compatibility", "is", null)
+      .order("compatibility", { ascending: true })
+      .range(from, from + PAGE - 1);
+
+    if (error) throw new CatalogError(friendlyError(error.message));
+
+    const rows = data ?? [];
+    for (const row of rows) {
+      const value = toText((row as { compatibility: string | null }).compatibility);
+      if (value) values.add(value);
+    }
+    if (rows.length < PAGE) break;
+  }
+
+  return [...values];
 }
 
 /**

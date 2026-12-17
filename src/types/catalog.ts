@@ -46,6 +46,8 @@ export type ProductSort = "featured" | "price-asc" | "price-desc" | "name";
 export interface ProductQuery {
   category?: string | null;
   search?: string;
+  /** A stored `compatibility` value, e.g. "iPhone 15 Pro". */
+  model?: string | null;
   dealsOnly?: boolean;
   minPrice?: number | null;
   maxPrice?: number | null;

@@ -9,6 +9,7 @@ import {
   RotateCcw,
   ArrowUpDown,
   Loader2,
+  Smartphone,
 } from "lucide-react";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { categoryName, SORT_OPTIONS } from "@/lib/catalog";
@@ -16,8 +17,11 @@ import {
   useBrandFacets,
   useCategories,
   useCategoryCounts,
+  useCompatibilityFacets,
   useProducts,
 } from "@/hooks/useCatalog";
+import { buildPhoneModelIndex } from "@/lib/phone-models";
+import PhoneModelPicker from "@/components/PhoneModelPicker";
 import type { ProductQuery, ProductSort } from "@/types/catalog";
 import ProductCard from "@/components/ProductCard";
 import SEO from "@/components/SEO";
@@ -50,12 +54,15 @@ const Shop = () => {
   const categorySlugs = useMemo(() => categories.map((category) => category.id), [categories]);
   const { data: categoryCounts } = useCategoryCounts(categorySlugs);
   const { data: brandFacets } = useBrandFacets();
+  const { data: compatibilityValues = [] } = useCompatibilityFacets();
+  const phoneModels = useMemo(() => buildPhoneModelIndex(compatibilityValues), [compatibilityValues]);
 
   const activeCategory = searchParams.get("category") || "all";
   const searchQuery = searchParams.get("q") || "";
   const dealsOnly =
     searchParams.get("deals") === "true" || searchParams.get("flash") === "true";
   const wishlistOnly = searchParams.get("wishlist") === "true";
+  const modelParam = searchParams.get("model");
   const sortParam = searchParams.get("sort") ?? "featured";
   const sortBy: ProductSort = SORT_VALUES.has(sortParam) ? (sortParam as ProductSort) : "featured";
 
@@ -87,6 +94,7 @@ const Shop = () => {
     () => ({
       category: activeCategory === "all" ? null : activeCategory,
       search: searchQuery,
+      model: modelParam,
       dealsOnly,
       minPrice,
       maxPrice,
@@ -95,7 +103,7 @@ const Shop = () => {
       page: 0,
       pageSize: PAGE_SIZE,
     }),
-    [activeCategory, searchQuery, dealsOnly, minPrice, maxPrice, wishlistOnly, wishlistIds, sortBy],
+    [activeCategory, searchQuery, modelParam, dealsOnly, minPrice, maxPrice, wishlistOnly, wishlistIds, sortBy],
   );
 
   const {
@@ -133,6 +141,7 @@ const Shop = () => {
     (dealsOnly ? 1 : 0) +
     (wishlistOnly ? 1 : 0) +
     (minPrice !== null || maxPrice !== null ? 1 : 0) +
+    (modelParam ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0);
 
   const pageHeading = searchQuery.trim()
@@ -184,6 +193,17 @@ const Shop = () => {
           <span className="text-xs">{wishlistOnly ? "مفعّل" : ""}</span>
         </button>
       </div>
+
+      {/* Phone model */}
+      {phoneModels.models.length > 0 && (
+        <div className="border-t border-border pt-5">
+          <PhoneModelPicker
+            index={phoneModels}
+            selected={modelParam}
+            onChange={(value) => updateParams({ model: value })}
+          />
+        </div>
+      )}
 
       {/* Category Filter */}
       <div className="border-t border-border pt-5">
@@ -439,6 +459,25 @@ const Shop = () => {
                     </select>
                   </div>
                 </div>
+
+                {/* The model picker, one tap away on a phone */}
+                {phoneModels.models.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(true)}
+                    className="lg:hidden w-full h-11 px-3.5 rounded-xl border border-primary/30 bg-primary/5 text-sm font-bold text-primary flex items-center justify-between gap-2 transition hover:bg-primary/10"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Smartphone size={16} className="shrink-0" />
+                      <span className="truncate">
+                        {modelParam ? `متوافق مع: ${modelParam}` : "موبايلك إيه؟ اختار موديلك"}
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-medium text-primary/70 shrink-0">
+                      {modelParam ? "تغيير" : "ينفع عليه إيه؟"}
+                    </span>
+                  </button>
+                )}
               </div>
 
               {/* Horizontal Category Pills (Mobile / Tablet) */}
@@ -481,6 +520,16 @@ const Shop = () => {
                     className="inline-flex items-center gap-1.5 text-xs font-bold bg-primary/10 text-primary px-3 py-1.5 rounded-full hover:bg-primary/20 transition"
                   >
                     <span>القسم: {categoryName(categories, activeCategory)}</span>
+                    <X size={13} />
+                  </button>
+                )}
+                {modelParam && (
+                  <button
+                    type="button"
+                    onClick={() => updateParams({ model: null })}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold bg-primary/10 text-primary px-3 py-1.5 rounded-full hover:bg-primary/20 transition"
+                  >
+                    <span>متوافق مع: {modelParam}</span>
                     <X size={13} />
                   </button>
                 )}

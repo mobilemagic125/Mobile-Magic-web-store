@@ -110,6 +110,7 @@ vi.mock("@/lib/catalog-api", () => ({
   ]),
   fetchCategoryCounts: vi.fn(async () => ({ powerbanks: 1, cables: 1, flashdrives: 1 })),
   fetchTotalProductCount: vi.fn(async () => 3),
+  fetchCompatibilityFacets: vi.fn(async () => ["iPhone 15 Pro", "Samsung A54 5G"]),
   fetchBrandFacets: vi.fn(async () => [
     { name: "Joyroom", count: 1 },
     { name: "SanDisk", count: 1 },
