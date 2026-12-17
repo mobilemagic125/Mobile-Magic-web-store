@@ -1,39 +1,31 @@
 #!/usr/bin/env python3
 """
-Rebuild the hero photo: the studio render has the shield and the "Mobile Magic"
-wordmark painted into the picture, which read as a watermark on the page. This
-takes them out of the pixels and brightens the shot, so the wordmark can be a
-real asset on top of the photo instead of part of it.
+Brighten the hero photo and the lockup that is painted into it.
+
+The studio render carries the shop's shield and the "Mobile Magic" wordmark.
+They stay exactly where they are; this only lifts them off the background: the
+photo is brightened, the lockup gets more light and contrast plus a soft glow
+behind it, so the name reads instead of sinking into the navy.
 
 Run from the repo root:  python3 scripts/hero-image.py
-Input:  src/assets/hero-bg.png   (the raw 1920x1071 render)
-Output: src/assets/hero-bg.webp        (1920x1071, for desktop)
-        src/assets/hero-bg-mobile.webp (960x535, for phones)
-
-The removal is a harmonic fill: the painted area is replaced by the smoothest
-surface that matches the photo at its edge, which keeps the light falloff and
-the glow behind the shield instead of flattening them into a flat patch.
+Input:  src/assets/hero-bg.png          (the raw 1920x1071 render)
+Output: src/assets/hero-bg.webp         (1920x1071, desktop)
+        src/assets/hero-bg-mobile.webp  (960x535, phones)
+        src/assets/hero-bg-tablet.webp  (910x1071, tablets, no lockup)
 """
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "src/assets/hero-bg.png"
 DESKTOP = ROOT / "src/assets/hero-bg.webp"
 MOBILE = ROOT / "src/assets/hero-bg-mobile.webp"
+TABLET = ROOT / "src/assets/hero-bg-tablet.webp"
 
-# The shield, traced on the 1920x1071 source. The mask hugs the mark itself, so
-# the glow it casts on the background is kept and the repair is bridged across
-# the glow instead of cutting a rectangle out of it.
-SHIELD_POINTS = [
-    (722, 98), (802, 120), (862, 190), (852, 272),
-    (806, 348), (722, 410), (638, 348), (592, 272), (582, 190), (642, 120),
-]
-
-# "Mobile Magic" and the shadow under it.
-WORDMARK_BOX = (488, 410, 972, 504)
+# The shield and the wordmark in the raw render, with a little air around them.
+LOCKUP_BOX = (450, 60, 990, 525)
 
 
 def box_blur(arr: np.ndarray, radius: int) -> np.ndarray:
@@ -53,79 +45,57 @@ def box_blur(arr: np.ndarray, radius: int) -> np.ndarray:
     return arr
 
 
-def dilate(mask: np.ndarray, radius: int) -> np.ndarray:
-    return box_blur(mask.astype(np.float32), radius) > 0.001
+def lockup_mask(crop: np.ndarray) -> np.ndarray:
+    """Which pixels of the crop are the shield and the letters.
 
-
-def diffuse(arr: np.ndarray, mask: np.ndarray, iterations: int) -> np.ndarray:
-    out = arr.copy()
-    for _ in range(iterations):
-        out[mask] = box_blur(out, 2)[mask]
-    return out
-
-
-def harmonic_fill(arr: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    """Replace the masked pixels with the smoothest surface matching the edge.
-
-    Solved small first: a full-resolution diffusion over a 300px hole would
-    need thousands of passes, so the coarse grid is solved to convergence and
-    only the seam is refined at full size.
+    The backdrop behind them is a smooth gradient, so anything with local
+    contrast belongs to the lockup. The edges are then grown and filled, so the
+    flat faces of the shield and the inside of the letters are included.
     """
-    scale = 8
-    small_size = (arr.shape[1] // scale, arr.shape[0] // scale)
-    small = np.asarray(
-        Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).resize(small_size, Image.BILINEAR),
-        dtype=np.float32,
-    )
-    small_mask = np.asarray(
-        Image.fromarray((mask * 255).astype(np.uint8)).resize(small_size, Image.BILINEAR)
-    ) > 8
-    small = diffuse(small, small_mask, 900)
-
-    coarse = np.asarray(
-        Image.fromarray(np.clip(small, 0, 255).astype(np.uint8)).resize(
-            (arr.shape[1], arr.shape[0]), Image.BICUBIC
-        ),
-        dtype=np.float32,
-    )
-    seeded = arr.copy()
-    seeded[mask] = coarse[mask]
-    return diffuse(seeded, mask, 90)
+    smooth = box_blur(crop, 12)
+    detail = np.abs(crop - smooth).sum(axis=2)
+    edges = (detail > 9).astype(np.float32)
+    grown = box_blur(edges, 18)
+    mask = (grown > 0.02).astype(np.float32)
+    return box_blur(mask, 2)
 
 
 def main() -> None:
-    source = Image.open(SOURCE).convert("RGB")
-    arr = np.asarray(source).astype(np.float32)
+    photo = np.asarray(Image.open(SOURCE).convert("RGB")).astype(np.float32) / 255.0
 
-    painted_image = Image.new("L", source.size, 0)
-    draw = ImageDraw.Draw(painted_image)
-    draw.polygon(SHIELD_POINTS, fill=255)
-    draw.rectangle(WORDMARK_BOX, fill=255)
-    painted = np.asarray(painted_image) > 127
+    # 1. The photo itself: lift the shadows, then a gentle overall lift, so the
+    #    shot carries the page instead of sinking into the navy.
+    photo = np.clip(np.power(photo, 0.88) * 1.10, 0, 1)
 
-    # Fill a ring beyond the painted area, then blend that ring back into the
-    # untouched photo, so the repair has no visible edge.
-    mask = dilate(painted, 9)
-    filled = harmonic_fill(arr, mask)
+    # 2. The lockup: more light and contrast, and a soft glow behind it.
+    x0, y0, x1, y1 = LOCKUP_BOX
+    crop = photo[y0:y1, x0:x1]
+    mask = lockup_mask(crop)[:, :, None]
 
-    alpha = np.clip(box_blur(mask.astype(np.float32), 5) * 1.8, 0, 1)[:, :, None]
-    arr = arr * (1 - alpha) + filled * alpha
+    glow = box_blur(mask[:, :, 0], 26)[:, :, None]
+    glow_colour = np.array([0.86, 0.93, 1.0], dtype=np.float32)
+    crop = crop * (1 - 0.45 * glow) + glow_colour * (0.45 * glow)
 
-    # A little grain over the filled area so it does not read as a smooth hole.
-    rng = np.random.default_rng(7)
-    arr[mask] += rng.normal(0, 0.9, size=(int(mask.sum()), 1))
+    lifted = 1 - np.power(1 - np.clip(crop, 0, 1), 1.45)      # lift the mid tones
+    lifted = np.clip(lifted * 1.12, 0, 1)
+    boosted = ImageEnhance.Color(Image.fromarray((lifted * 255).astype(np.uint8))).enhance(1.18)
+    lifted = np.asarray(boosted).astype(np.float32) / 255.0
 
-    # Brighten: lift the shadows, then a gentle overall lift and a touch of
-    # colour, so the photo carries the page instead of sinking into the navy.
-    arr = np.clip(arr, 0, 255) / 255.0
-    arr = np.clip(np.power(arr, 0.92) * 1.05, 0, 1)
-    out = Image.fromarray((arr * 255).astype(np.uint8))
-    out = ImageEnhance.Color(out).enhance(1.10)
-    out = ImageEnhance.Contrast(out).enhance(1.06)
+    photo[y0:y1, x0:x1] = crop * (1 - mask) + lifted * mask
+
+    out = Image.fromarray((np.clip(photo, 0, 1) * 255).astype(np.uint8))
+    out = ImageEnhance.Contrast(out).enhance(1.04)
 
     out.save(DESKTOP, quality=84, method=6)
     out.resize((960, 535), Image.LANCZOS).save(MOBILE, quality=80, method=6)
-    print(f"wrote {DESKTOP.name} and {MOBILE.name}")
+
+    # Tablets show almost the whole photo behind centred copy, so the lockup
+    # would sit right under the headline. This crop keeps the product shot and
+    # leaves the lockup to the wide layout, where there is room beside the type.
+    out.crop((1010, 0, 1920, 1071)).save(
+        TABLET, quality=82, method=6
+    )
+    print(f"wrote {DESKTOP.name}, {MOBILE.name} and {TABLET.name}")
 
 
 if __name__ == "__main__":
