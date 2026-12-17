@@ -76,6 +76,12 @@ function applySort(builder: ProductSelect, sort: ProductSort): ProductSelect {
         .order("sku", { ascending: true });
     case "name":
       return builder.order("name_ar", { ascending: true }).order("sku", { ascending: true });
+    case "newest":
+      // The product's own created date, newest first, with the SKU as a
+      // tiebreaker so paging stays stable.
+      return builder
+        .order("created_at", { ascending: false, nullsFirst: false })
+        .order("sku", { ascending: false });
     case "featured":
     default:
       // A stable total order keeps pagination from repeating or skipping rows.
@@ -103,7 +109,7 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
   // spellings. Only if the database cannot answer does the browser filter.
   // With a handset chosen the query stays here, so the model narrows the same
   // request instead of being dropped by the search function.
-  if (term && !query.model) {
+  if (term && !query.model && query.sort !== "newest") {
     const searched = await searchProducts(query, term);
     if (searched) return searched;
   }

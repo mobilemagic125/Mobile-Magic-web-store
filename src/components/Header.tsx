@@ -391,14 +391,12 @@ const Header = () => {
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-foreground hover:bg-muted transition"
               >
                 <span>الرئيسية</span>
-                <ArrowLeft size={16} className="text-muted-foreground" />
               </Link>
               <Link
                 to="/shop"
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-foreground hover:bg-muted transition"
               >
                 <span>جميع المنتجات ({productCount ?? 0})</span>
-                <ArrowLeft size={16} className="text-muted-foreground" />
               </Link>
               <Link
                 to="/shop?deals=true"
@@ -407,8 +405,7 @@ const Header = () => {
                 <span className="flex items-center gap-2">
                   <Flame size={16} /> عروض اليوم والخصومات
                 </span>
-                <ArrowLeft size={16} />
-              </Link>
+                </Link>
               <Link
                 to="/shop?wishlist=true"
                 className="flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold text-foreground hover:bg-muted transition"
@@ -416,7 +413,6 @@ const Header = () => {
                 <span className="flex items-center gap-2">
                   <Heart size={16} className="text-primary" /> المفضلة ({wishlistCount})
                 </span>
-                <ArrowLeft size={16} className="text-muted-foreground" />
               </Link>
             </div>
 
@@ -434,9 +430,13 @@ const Header = () => {
                     <img
                       src={cat.image}
                       alt={cat.name}
-                      className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 flex-shrink-0"
+                      className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 flex-shrink-0"
                     />
-                    <span className="text-xs font-bold text-foreground truncate">{cat.name}</span>
+                    {/* The full name, wrapped: the two-column menu has no room
+                        for «جرابات وموبايل كفرز» on one line at 390. */}
+                    <span className="text-[11px] font-bold text-foreground leading-[1.3] break-words">
+                      {cat.name}
+                    </span>
                   </Link>
                 ))}
               </div>

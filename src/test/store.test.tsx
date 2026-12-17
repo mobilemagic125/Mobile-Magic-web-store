@@ -332,6 +332,25 @@ describe("Storefront UI against the live data layer", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("جميع المنتجات");
   });
 
+  it("offers «الأحدث» and asks the data layer for it", async () => {
+    const { fetchProducts } = await import("@/lib/catalog-api");
+    renderWithProviders(
+      <Routes>
+        <Route path="/shop" element={<Shop />} />
+      </Routes>,
+      "/shop?sort=newest",
+    );
+
+    await screen.findByText("باور بانك جويروم 10000 مللي أمبير");
+    const select = screen.getByLabelText("ترتيب المنتجات") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent)).toContain("الأحدث");
+    expect(
+      (fetchProducts as unknown as { mock: { calls: Array<[ProductQuery]> } }).mock.calls.some(
+        ([query]) => query.sort === "newest",
+      ),
+    ).toBe(true);
+  });
+
   it("filters the shop grid by search term through the query", async () => {
     renderWithProviders(
       <Routes>

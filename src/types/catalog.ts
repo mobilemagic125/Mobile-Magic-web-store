@@ -41,7 +41,7 @@ export interface Category {
   sortOrder: number;
 }
 
-export type ProductSort = "featured" | "price-asc" | "price-desc" | "name";
+export type ProductSort = "featured" | "newest" | "price-asc" | "price-desc" | "name";
 
 export interface ProductQuery {
   category?: string | null;

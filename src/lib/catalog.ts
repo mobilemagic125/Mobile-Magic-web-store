@@ -61,6 +61,7 @@ export const EGYPT_GOVERNORATES: Governorate[] = [
 
 export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: "featured", label: "الترتيب الافتراضي" },
+  { value: "newest", label: "الأحدث" },
   { value: "price-asc", label: "السعر: من الأقل للأعلى" },
   { value: "price-desc", label: "السعر: من الأعلى للأقل" },
   { value: "name", label: "الاسم: أبجدي" },

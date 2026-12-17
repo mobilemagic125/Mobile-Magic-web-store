@@ -105,8 +105,8 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/shop?sort=best-selling" className="hover:text-secondary transition">
-                  الأكثر مبيعاً
+                <Link to="/shop?sort=newest" className="hover:text-secondary transition">
+                  أحدث الإضافات
                 </Link>
               </li>
               <li>
