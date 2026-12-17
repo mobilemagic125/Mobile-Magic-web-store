@@ -550,7 +550,7 @@ const ProductPage = () => {
               href={whatsappProductUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full min-h-[46px] rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/15 text-[#128C4A] font-bold text-sm flex items-center justify-center gap-2 transition"
+              className={`w-full min-h-[46px] rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/15 text-[#128C4A] font-bold text-sm items-center justify-center gap-2 transition ${outOfStock ? "hidden" : "flex"}`}
             >
               <MessageCircle size={18} />
               <span>استفسر أو اطلب هذا المنتج عبر واتساب</span>
