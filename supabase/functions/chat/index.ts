@@ -62,6 +62,11 @@ const STOP_WORDS = new Set([
   "price", "prices", "how", "much", "do", "you", "have", "the", "for", "with", "and", "or", "is",
   "are", "want", "need", "in", "on", "me", "my", "your", "what",
   "رخيص", "رخيصه", "غالي", "ارخص", "افضل", "احسن", "cheap", "cheapest", "best",
+  // Authenticity words are answered by the store-wide line, never used to search
+  // the catalogue: "اصلي" sits inside dozens of product names and would drag a
+  // random row into a question that is not about that product at all.
+  "اصلي", "اصليه", "اصلى", "كوبي", "كوبى", "تقليد", "مقلد", "اوريجنال", "هاي",
+  "original", "fake", "genuine", "copy", "highcopy",
 ]);
 
 /** Arabic spelling varies (hamza, taa marbuta, yaa). Fold it before matching. */
@@ -109,6 +114,7 @@ const WORD_ALIASES: Record<string, string> = {
   "ريلمي": "realme", "هونر": "honor", "هواوي": "huawei", "نوكيا": "nokia", "انفينكس": "infinix",
   "تكنو": "tecno", "فيفو": "vivo", "موتورولا": "motorola", "بيسوس": "baseus", "ساوندكور": "soundcore",
   "ستارت": "start", "اونيمست": "onemust", "سيليبريت": "celebrat", "ريمكس": "remax",
+  "برو": "pro", "ماكس": "max", "بلس": "plus", "ميني": "mini", "الترا": "ultra", "لايت": "lite",
   "بلوتوث": "bluetooth", "لاسلكي": "wireless", "لاسلكيه": "wireless", "ايربود": "earbud",
   "ايربودز": "earbuds", "تاتش": "touch",
 };
@@ -198,12 +204,23 @@ function stripPrefix(word: string): string {
   return stripped.length >= 2 ? stripped : word;
 }
 
+/** "لآيفون" is "آيفون" with the preposition glued on; resolve it once the word is known. */
+function resolveWord(token: string): string {
+  if (CATEGORY_KEYWORDS[token] || WORD_ALIASES[token]) return token;
+  if (token.startsWith("ل") && token.length > 3) {
+    const rest = token.slice(1);
+    if (CATEGORY_KEYWORDS[rest] || WORD_ALIASES[rest]) return rest;
+  }
+  return token;
+}
+
 function tokenize(text: string): string[] {
   return normalizeArabic(text.toLowerCase())
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .split(" ")
     .filter((word) => word.length >= 2 && !STOP_WORDS.has(word))
     .map(stripPrefix)
+    .map(resolveWord)
     .slice(0, 8);
 }
 
@@ -257,6 +274,27 @@ async function queryProducts(
   return (await supabaseGet(`/rest/v1/products?${params.toString()}`)) as ProductRow[];
 }
 
+/** Phone makers, so a question can be tied to the handset the customer owns. */
+const BRAND_TOKENS = new Set([
+  "iphone", "ipad", "apple", "samsung", "xiaomi", "redmi", "poco", "oppo", "realme", "honor",
+  "huawei", "vivo", "infinix", "tecno", "nokia", "motorola", "oneplus", "lenovo", "google", "pixel",
+]);
+
+/** Words that make a model name narrower than the one the customer asked for. */
+const MODEL_QUALIFIERS = ["pro", "max", "plus", "mini", "ultra", "fe", "lite", "prime", "neo"];
+
+/**
+ * Is this word present as a word? Arabic needs the start-of-word test because
+ * "سلكي" otherwise matches inside "لاسلكي", and a number has to end where the
+ * customer's number ends so "15" does not match "15000".
+ */
+function hasWord(haystack: string, word: string): boolean {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const head = "(?:^|[^\\p{L}\\p{N}])";
+  const tail = /^\d+$/.test(word) ? "(?![\\p{N}])" : "";
+  return new RegExp(`${head}${escaped}${tail}`, "u").test(haystack);
+}
+
 async function searchProducts(term: string): Promise<ProductRow[]> {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
 
@@ -270,6 +308,15 @@ async function searchProducts(term: string): Promise<ProductRow[]> {
     }
     keywords.push(WORD_ALIASES[token] ?? token);
   }
+
+  const norm = normalizeArabic(term.toLowerCase());
+  const bounds = priceBounds(norm);
+  const boundNumbers = new Set(
+    [bounds.min, bounds.max].filter((value): value is number => typeof value === "number").map(String),
+  );
+  // The handset brand and any model or capacity number name what the customer is
+  // asking about. A row that carries none of them is a different product, so it
+  // is dropped as soon as one row does fit.
 
   // Search inside the section and across the whole catalog, so a model code the
   // customer typed still finds its product even if it sits in another section.
@@ -286,19 +333,44 @@ async function searchProducts(term: string): Promise<ProductRow[]> {
       rows.push(row);
     }
   }
-  // Nothing matched the words but the section is known: show that section instead.
-  if (rows.length === 0 && keywords.length > 0 && categorySlug) {
-    rows = await queryProducts([], categorySlug);
+  // Nothing matched the words the customer used. The answer says so and shows
+  // the section, rather than passing the section off as a match.
+
+  const identity = keywords.filter((keyword) =>
+    BRAND_TOKENS.has(keyword) || /\d/.test(keyword)
+  ).filter((keyword) => !boundNumbers.has(keyword));
+  const haystackOf = (row: ProductRow) =>
+    `${row.name_ar ?? ""} ${row.brand ?? ""} ${row.compatibility ?? ""}`.toLowerCase();
+
+  if (identity.length > 0) {
+    const fitting = rows.filter((row) => identity.every((token) => hasWord(haystackOf(row), token)));
+    if (fitting.length > 0) rows = fitting;
   }
 
   // A capacity or model number the customer typed ("20000", "313") matters more
-  // than a shared section word, so it counts for more.
-  const numbers = term.match(/\d{3,}/g) ?? [];
+  // than a shared section word, so it counts for more. A row whose compatibility
+  // names the handset beats one that only mentions it in the title, and a row for
+  // a narrower model (Pro, Max, Plus) comes last when the customer did not ask
+  // for that variant.
+  const askedQualifiers = MODEL_QUALIFIERS.filter((qualifier) =>
+    keywords.includes(qualifier) || hasWord(norm, qualifier)
+  );
   const score = (row: ProductRow) => {
-    const haystack = `${row.name_ar ?? ""} ${row.brand ?? ""} ${row.compatibility ?? ""}`.toLowerCase();
-    const words = keywords.reduce((total, keyword) => total + (haystack.includes(keyword) ? 1 : 0), 0);
-    const digits = numbers.reduce((total, number) => total + (haystack.includes(number) ? 4 : 0), 0);
-    return words + digits;
+    const haystack = haystackOf(row);
+    const compatibility = (row.compatibility ?? "").toLowerCase();
+    const words = keywords.reduce((total, keyword) => total + (hasWord(haystack, keyword) ? 1 : 0), 0);
+    const digits = identity.reduce((total, token) => total + (/\d/.test(token) && hasWord(haystack, token) ? 4 : 0), 0);
+    const fit = identity.reduce((total, token) => total + (hasWord(compatibility, token) ? 3 : 0), 0);
+    // "آيفون 15 برو ماكس" asks for that variant: rows that name it come first,
+    // and a narrower variant than the customer asked for comes last.
+    const variant = askedQualifiers.length === 0
+      ? (identity.length > 0 && MODEL_QUALIFIERS.some((q) => hasWord(haystack, q)) ? -2 : 0)
+      : askedQualifiers.every((q) => hasWord(haystack, q))
+        ? 3
+        : askedQualifiers.some((q) => hasWord(haystack, q))
+          ? 1
+          : -2;
+    return words + digits + fit + variant;
   };
   const ranked = rows.sort((a, b) => score(b) - score(a));
   // A question about a section ("اسكرينة") must not be answered with products
@@ -508,6 +580,16 @@ async function deterministicAnswer(term: string): Promise<DeterministicResult | 
 
   if (hasAny(norm, CONTACT_WORDS)) {
     return { intent: "contact", reply: CONTACT_ANSWER };
+  }
+
+  // "الكفر ده" / "الشاحن ده" points at a product we were never told about, so any
+  // row we list would be a guess. Ask which product it is instead.
+  const DEICTIC = /(^|\s)(ده|دي|ديه|هذا|هذه|دول)(\s|$)/;
+  if (DEICTIC.test(norm) && !/\d/.test(norm) && !/[a-z]{3,}/.test(norm)) {
+    return {
+      intent: "clarify-product",
+      reply: `محتاج أعرف تقصد أنهي منتج بالظبط 🙏 اكتبلي اسمه أو الكود اللي جنبه في المتجر، وأنا أقولك سعره ومتاح ولا لأ.\nولو مش عارف، كلّمنا على واتساب ${WHATSAPP_DISPLAY} وهنساعدك.`,
+    };
   }
 
   // Product questions: price, stock, fit, discounts, comparisons.
