@@ -5,6 +5,7 @@ import heroBgWebp from "@/assets/hero-bg.webp";
 import heroBgMobileWebp from "@/assets/hero-bg-mobile.webp";
 import heroBgTabletWebp from "@/assets/hero-bg-tablet.webp";
 import logo from "@/assets/logo-transparent.webp";
+import { countedNoun, SECTION_FORMS } from "@/lib/arabic";
 
 /**
  * The wide photo carries the shield and the wordmark painted into it, which a
@@ -87,7 +88,7 @@ const HeroSection = () => {
             </div>
             <div>
               <div className="text-xl sm:text-2xl font-bold text-white tabular-price">
-                {categories.length > 0 ? categories.length : "—"} أقسام
+                {categories.length > 0 ? countedNoun(categories.length, SECTION_FORMS) : "—"}
               </div>
               <div className="text-xs text-white/70 font-medium mt-0.5">لكل أنواع الموبايلات</div>
             </div>

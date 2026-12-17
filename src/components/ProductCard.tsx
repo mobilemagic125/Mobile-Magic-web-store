@@ -6,6 +6,7 @@ import type { Product } from "@/types/catalog";
 import { formatPrice, isPurchasable, productPath } from "@/lib/catalog";
 import { useState } from "react";
 import { toast } from "sonner";
+import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 
 interface ProductCardProps {
   product: Product;
@@ -67,7 +68,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
           )}
           {lowStock && (
             <span className="bg-warning/15 text-amber-800 border border-warning/30 text-[10px] font-bold px-2 py-0.5 rounded-md">
-              باقي {product.stock} فقط
+              باقي {countedNoun(product.stock, PIECE_FORMS)} فقط
             </span>
           )}
           {priceMissing && (

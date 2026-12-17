@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BarChart3, Loader2, MapPin, Package } from "lucide-react";
 import { formatPrice } from "@/lib/catalog";
 import { DeskError, fetchDeskSales, type DeskSales } from "@/lib/desk-api";
+import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 
 /**
  * The numbers behind the day strip: the week, the month, the governorates the
@@ -86,7 +87,7 @@ const SalesPanel = () => {
                   </span>
                 </span>
                 <span className="text-left flex-shrink-0">
-                  <span className="font-bold tabular-price block">{row.quantity} قطعة</span>
+                  <span className="font-bold tabular-price block">{countedNoun(row.quantity, PIECE_FORMS)}</span>
                   <span className="text-[11px] text-muted-foreground tabular-price">
                     {formatPrice(row.value)}
                   </span>

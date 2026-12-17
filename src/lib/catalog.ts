@@ -1,4 +1,5 @@
 import type { Category, Product, ProductSort } from "@/types/catalog";
+import { countedNoun, PIECE_FORMS } from "./arabic";
 
 export function getSiteUrl(): string {
   const configured = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim();
@@ -104,7 +105,7 @@ export function getProductSpecs(product: Product, categoryLabel: string): Produc
     { label: "الفئة", value: categoryLabel },
     {
       label: "التوفر في المخزن",
-      value: product.stock > 0 ? `متوفر (${product.stock} قطعة)` : "غير متوفر حالياً",
+      value: product.stock > 0 ? `متوفر (${countedNoun(product.stock, PIECE_FORMS)})` : "غير متوفر حالياً",
     },
   ];
 

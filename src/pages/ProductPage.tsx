@@ -36,6 +36,7 @@ import SEO from "@/components/SEO";
 import { ProductGridSkeleton } from "@/components/CatalogStates";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -152,7 +153,7 @@ const ProductPage = () => {
     if (!purchasable) return;
     const ok = addToCart(product, quantity);
     if (!ok) {
-      toast.info(`وصلت للحد الأقصى المتوفر في المخزن (${product.stock} قطعة)`);
+      toast.info(`وصلت للحد الأقصى المتوفر في المخزن (${countedNoun(product.stock, PIECE_FORMS)})`);
       return;
     }
     setAdded(true);
@@ -435,12 +436,12 @@ const ProductPage = () => {
               ) : lowStock ? (
                 <span className="inline-flex items-center gap-1.5 text-destructive">
                   <Flame size={15} className="animate-pulse-soft" />
-                  باقي {product.stock} قطع فقط في المخزن
+                  باقي {countedNoun(product.stock, PIECE_FORMS)} فقط في المخزن
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-success">
                   <PackageCheck size={15} />
-                  متوفر وجاهز للشحن ({product.stock} قطعة)
+                  متوفر وجاهز للشحن ({countedNoun(product.stock, PIECE_FORMS)})
                 </span>
               )}
 

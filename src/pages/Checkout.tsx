@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { placeOrder, createCheckoutToken } from "@/lib/orders-api";
 import { fetchProductBySku } from "@/lib/catalog-api";
 import type { Product } from "@/types/catalog";
+import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 
 interface SubmittedOrder {
   reference: string;
@@ -380,7 +381,7 @@ const Checkout = () => {
             <h2 className="text-lg font-bold border-b border-border pb-3.5 mb-4 flex items-center justify-between">
               <span>ملخص الطلب</span>
               <span className="text-xs font-bold text-muted-foreground tabular-price">
-                {items.reduce((s, i) => s + i.quantity, 0)} قطعة
+                {countedNoun(items.reduce((s, i) => s + i.quantity, 0), PIECE_FORMS)}
               </span>
             </h2>
 
