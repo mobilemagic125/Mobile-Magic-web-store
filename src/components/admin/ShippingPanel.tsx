@@ -191,7 +191,7 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, [gov.id]: e.target.value }))
                   }
-                  className="w-24 h-9 px-2 rounded-xl border border-border bg-background text-sm font-bold text-foreground tabular-price text-center"
+                  className="w-24 h-11 sm:h-9 px-2 rounded-xl border border-border bg-background text-sm font-bold text-foreground tabular-price text-center"
                 />
                 <span className="text-xs text-muted-foreground">ج.م</span>
               </div>
@@ -199,7 +199,7 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
                 type="button"
                 onClick={() => void save(gov.id, {})}
                 disabled={!changed || savingId === gov.id}
-                className="h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                className="h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
               >
                 {savingId === gov.id ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -212,7 +212,7 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
                 type="button"
                 onClick={() => void save(gov.id, { isActive: !row?.is_active })}
                 disabled={savingId === gov.id}
-                className={`h-9 px-2.5 rounded-xl border text-[11px] font-bold ${
+                className={`h-11 sm:h-9 px-2.5 rounded-xl border text-[11px] font-bold ${
                   row?.is_active
                     ? "border-success/30 bg-success/10 text-success"
                     : "border-border bg-muted text-muted-foreground"

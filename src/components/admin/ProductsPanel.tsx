@@ -264,7 +264,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
             <button
               type="button"
               onClick={() => onCopy(product)}
-              className="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl border border-border text-xs font-bold"
+              className="inline-flex items-center gap-1 h-11 sm:h-9 px-2.5 rounded-xl border border-border text-xs font-bold"
             >
               <Copy size={13} />
               نسخ
@@ -274,7 +274,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
               onClick={() => void handleDelete()}
               disabled={galleryBusy}
               aria-label="حذف المنتج"
-              className="w-9 h-9 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center disabled:opacity-60"
+              className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center disabled:opacity-60"
             >
               <Trash2 size={15} />
             </button>
@@ -282,7 +282,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-9 h-9 rounded-xl border border-border flex items-center justify-center"
+              className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-border flex items-center justify-center"
             >
               <X size={16} />
             </button>
@@ -301,7 +301,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-background text-xs font-bold disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-background text-xs font-bold disabled:opacity-60"
               >
                 <ImagePlus size={14} />
                 {uploading ? "بيترفع..." : "غيّر الصورة"}
@@ -395,7 +395,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
                 type="button"
                 onClick={() => void toggleVisibility()}
                 disabled={busyVisibility}
-                className={`inline-flex items-center gap-1.5 h-10 px-3 rounded-xl text-xs font-bold border flex-shrink-0 disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl text-xs font-bold border flex-shrink-0 disabled:opacity-60 ${
                   visible
                     ? "bg-card border-border text-foreground"
                     : "bg-primary text-primary-foreground border-primary"
@@ -421,7 +421,7 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
                 type="button"
                 onClick={() => galleryRef.current?.click()}
                 disabled={galleryBusy}
-                className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-border bg-background text-xs font-bold disabled:opacity-60"
+                className="inline-flex items-center gap-1 h-11 sm:h-9 px-3 rounded-xl border border-border bg-background text-xs font-bold disabled:opacity-60"
               >
                 <Plus size={14} />
                 أضف صور

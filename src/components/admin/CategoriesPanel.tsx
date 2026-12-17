@@ -177,7 +177,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                     type="button"
                     onClick={() => void saveName(row.slug)}
                     disabled={busySlug === row.slug}
-                    className="h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
+                    className="h-11 sm:h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
                   >
                     حفظ
                   </button>
@@ -185,7 +185,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                     type="button"
                     onClick={() => setEditingSlug(null)}
                     aria-label="إلغاء"
-                    className="w-10 h-10 rounded-xl border border-border flex items-center justify-center"
+                    className="w-11 h-11 sm:w-10 sm:h-10 rounded-xl border border-border flex items-center justify-center"
                   >
                     <X size={14} />
                   </button>
@@ -216,7 +216,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                   aria-label="قدّم القسم"
                   onClick={() => void move(index, -1)}
                   disabled={index === 0}
-                  className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-sm disabled:opacity-40"
+                  className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg border border-border flex items-center justify-center text-sm disabled:opacity-40"
                 >
                   ›
                 </button>
@@ -225,7 +225,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                   aria-label="أخّر القسم"
                   onClick={() => void move(index, 1)}
                   disabled={index === rows.length - 1}
-                  className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-sm disabled:opacity-40"
+                  className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg border border-border flex items-center justify-center text-sm disabled:opacity-40"
                 >
                   ‹
                 </button>
@@ -235,7 +235,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                   type="button"
                   onClick={() => void toggleHidden(row)}
                   disabled={busySlug === row.slug}
-                  className={`inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border text-[11px] font-bold disabled:opacity-60 ${
+                  className={`inline-flex items-center gap-1 h-11 sm:h-8 px-2.5 rounded-lg border text-[11px] font-bold disabled:opacity-60 ${
                     row.is_hidden
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-background border-border"
@@ -249,7 +249,7 @@ const CategoriesPanel = ({ onChanged }: { onChanged: () => void }) => {
                   aria-label="حذف القسم"
                   onClick={() => void remove(row)}
                   disabled={busySlug === row.slug}
-                  className="w-8 h-8 rounded-lg border border-destructive/40 text-destructive flex items-center justify-center disabled:opacity-60"
+                  className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg border border-destructive/40 text-destructive flex items-center justify-center disabled:opacity-60"
                 >
                   <Trash2 size={13} />
                 </button>

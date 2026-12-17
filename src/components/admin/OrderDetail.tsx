@@ -51,7 +51,7 @@ const OrderDetail = ({ order, onClose }: Props) => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold"
+              className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold"
             >
               <Printer size={14} />
               طباعة
@@ -60,7 +60,7 @@ const OrderDetail = ({ order, onClose }: Props) => {
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="w-10 h-10 rounded-xl border border-border flex items-center justify-center"
+              className="w-11 h-11 sm:w-10 sm:h-10 rounded-xl border border-border flex items-center justify-center"
             >
               <X size={16} />
             </button>

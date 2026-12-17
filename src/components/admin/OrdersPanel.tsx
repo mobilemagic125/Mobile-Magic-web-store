@@ -155,7 +155,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
             key={option.id}
             type="button"
             onClick={() => setRange(option.id)}
-            className={`h-8 px-3 rounded-full text-[11px] font-bold border transition ${
+            className={`h-11 sm:h-8 px-3 rounded-full text-[11px] font-bold border transition ${
               range === option.id
                 ? "bg-foreground text-background border-foreground"
                 : "bg-card text-foreground border-border"
@@ -179,7 +179,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
               key={chip.value}
               type="button"
               onClick={() => setStatusFilter(chip.value)}
-              className={`h-9 px-3.5 rounded-full text-xs font-bold border transition ${
+              className={`h-11 sm:h-9 px-3.5 rounded-full text-xs font-bold border transition ${
                 statusFilter === chip.value
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"
@@ -193,7 +193,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
           type="button"
           onClick={() => void loadOrders()}
           disabled={loading}
-          className="inline-flex flex-shrink-0 items-center gap-1.5 h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
+          className="inline-flex flex-shrink-0 items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
         >
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
           تحديث
@@ -335,7 +335,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
                   <button
                     type="button"
                     onClick={() => setOpenOrder(order)}
-                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold"
                   >
                     <Printer size={13} />
                     تفاصيل وطباعة
@@ -345,7 +345,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
                     value={order.status}
                     onChange={(e) => void changeStatus(order, e.target.value)}
                     disabled={updatingId === order.id}
-                    className="h-9 rounded-xl border border-border bg-background px-2 text-xs font-bold"
+                    className="h-11 sm:h-9 rounded-xl border border-border bg-background px-2 text-xs font-bold"
                     aria-label={`حالة الطلب ${order.reference}`}
                   >
                     {Object.entries(STATUS_LABELS).map(([value, label]) => (

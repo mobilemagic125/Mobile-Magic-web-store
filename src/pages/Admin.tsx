@@ -234,8 +234,8 @@ const Admin = () => {
       <SEO title="لوحة المتجر | Mobile Magic" description="لوحة إدارة متجر Mobile Magic." />
 
       <div className="max-w-4xl mx-auto px-4 py-6 pb-20">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-foreground">لوحة المتجر</h1>
             <p className="text-xs text-muted-foreground mt-1" dir="ltr">
               {sessionEmail}
@@ -244,7 +244,7 @@ const Admin = () => {
           <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
+              className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
             >
               <Store size={15} />
               المتجر
@@ -254,7 +254,7 @@ const Admin = () => {
               onClick={() => {
                 void loadSummary();
               }}
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
+              className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
             >
               <RefreshCw size={15} />
               تحديث
@@ -262,7 +262,7 @@ const Admin = () => {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
+              className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
             >
               <LogOut size={15} />
               خروج
@@ -272,7 +272,7 @@ const Admin = () => {
 
         <SummaryStrip summary={summary} error={summaryError} />
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex flex-wrap items-center sm:items-stretch gap-2 mb-4">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -288,7 +288,7 @@ const Admin = () => {
               {label}
             </button>
           ))}
-          <span className="flex-1" />
+          <span className="hidden sm:block flex-1" />
           <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <ShoppingBag size={13} /> {summary ? `${summary.totalOrders} طلب` : ""}
           </span>

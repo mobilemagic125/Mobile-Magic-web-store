@@ -172,7 +172,7 @@ const NewProductPanel = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="w-9 h-9 rounded-xl border border-border flex items-center justify-center"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-border flex items-center justify-center"
           >
             <X size={16} />
           </button>
@@ -340,7 +340,7 @@ const NewProductPanel = ({
                 <button
                   type="button"
                   onClick={() => coverRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-border bg-background text-xs font-bold"
+                  className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-background text-xs font-bold"
                 >
                   <ImagePlus size={14} />
                   {coverFile ? "غيّر الصورة" : "اختار صورة"}
@@ -365,7 +365,7 @@ const NewProductPanel = ({
               <button
                 type="button"
                 onClick={() => galleryRef.current?.click()}
-                className="inline-flex items-center gap-1 h-9 px-3 rounded-xl border border-border bg-background text-xs font-bold"
+                className="inline-flex items-center gap-1 h-11 sm:h-9 px-3 rounded-xl border border-border bg-background text-xs font-bold"
               >
                 <Plus size={14} />
                 أضف صور
