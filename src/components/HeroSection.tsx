@@ -29,7 +29,7 @@ const HeroSection = () => {
             loading="eager"
             fetchPriority="high"
             decoding="async"
-            className="w-full h-full object-cover object-left sm:object-center"
+            className="w-full h-full object-cover object-left sm:object-center opacity-85"
           />
         </picture>
         {/* A light wash over the whole photo, then a real scrim under the type:
@@ -51,7 +51,7 @@ const HeroSection = () => {
 
           <h1 className="text-3xl sm:text-4xl md:text-[42px] font-bold text-white leading-[1.5] tracking-tight mb-4">
             كل اللي موبايلك{" "}
-            <span className="block gradient-text">محتاجه في مكان واحد</span>
+            <span className="block gradient-text pb-[0.22em] -mb-[0.22em] pt-[0.06em] -mt-[0.06em]">محتاجه في مكان واحد</span>
           </h1>
 
           <p className="text-white/85 font-medium text-[15px] sm:text-[17px] mb-8 leading-[1.7] max-w-lg">
