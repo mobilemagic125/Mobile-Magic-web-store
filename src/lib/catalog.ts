@@ -1,5 +1,6 @@
 import type { Category, Product, ProductSort } from "@/types/catalog";
 import { countedNoun, PIECE_FORMS } from "./arabic";
+import { brandContradictsName } from "./brand";
 
 export function getSiteUrl(): string {
   const configured = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim();
@@ -109,7 +110,11 @@ export function getProductSpecs(product: Product, categoryLabel: string): Produc
     },
   ];
 
-  if (product.brand) specs.splice(1, 0, { label: "الماركة", value: product.brand });
+  // A product whose name already names its maker does not print a brand that
+  // contradicts it; the row would only carry a false claim.
+  if (product.brand && !brandContradictsName(product.name, product.brand)) {
+    specs.splice(1, 0, { label: "الماركة", value: product.brand });
+  }
   if (product.productType) specs.push({ label: "النوع", value: product.productType });
   if (product.compatibility) specs.push({ label: "التوافق", value: product.compatibility });
 

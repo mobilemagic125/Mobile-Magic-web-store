@@ -7,6 +7,7 @@ import { formatPrice, isPurchasable, productPath } from "@/lib/catalog";
 import { useState } from "react";
 import { toast } from "sonner";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
+import { brandContradictsName } from "@/lib/brand";
 
 interface ProductCardProps {
   product: Product;
@@ -112,7 +113,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
       {/* Product Body */}
       <div className="p-3.5 sm:p-4 flex flex-col flex-1">
-        {product.brand && (
+        {product.brand && !brandContradictsName(product.name, product.brand) && (
           <div className="mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-md truncate inline-block max-w-full">
               {product.brand}

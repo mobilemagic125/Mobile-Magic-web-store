@@ -37,6 +37,7 @@ import { ProductGridSkeleton } from "@/components/CatalogStates";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
+import { brandContradictsName } from "@/lib/brand";
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -197,13 +198,17 @@ const ProductPage = () => {
   };
 
   const siteUrl = getSiteUrl();
+  // The brand column is sometimes the phone a part fits rather than its maker.
+  // Where the name already names a different maker, the brand is not printed.
+  const brandIsMisleading = brandContradictsName(product.name, product.brand);
+
   const structuredData = [
     {
       "@context": "https://schema.org",
       "@type": "Product",
       name: product.name,
       ...(product.description ? { description: product.description } : {}),
-      ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+      ...(!brandIsMisleading && product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
       sku: product.sku,
       ...(product.image && product.image !== "/placeholder.svg" ? { image: [product.image] } : {}),
       offers: {
@@ -256,7 +261,7 @@ const ProductPage = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-36 md:pb-14">
       <SEO
         title={`${product.name} | Mobile Magic`}
-        description={`${product.name}${product.brand ? ` من ${product.brand}` : ""} بسعر ${formatPrice(
+        description={`${product.name}${!brandIsMisleading && product.brand ? ` من ${product.brand}` : ""} بسعر ${formatPrice(
           product.price,
         )} مع ضمان استبدال واسترجاع والدفع عند الاستلام في مصر.`}
         canonicalPath={`/product/${encodeURIComponent(product.sku)}`}
@@ -385,7 +390,7 @@ const ProductPage = () => {
         <div className="lg:col-span-6 space-y-5">
           {/* Brand + code */}
           <div className="flex items-center justify-between flex-wrap gap-3">
-            {product.brand ? (
+            {product.brand && !brandIsMisleading ? (
               <Link
                 to={`/shop?q=${encodeURIComponent(product.brand)}`}
                 className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1 rounded-full hover:bg-primary/15 transition"
