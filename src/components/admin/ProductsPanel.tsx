@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
 import { PLACEHOLDER_PRODUCT_IMAGE } from "@/data/category-visuals";
 import { stockLevel, stockLabel } from "@/lib/stock";
+import { useProductSearch } from "@/hooks/useProductSearch";
 import { checkProductDraft, type ProductDraft } from "@/lib/product-edit";
 import { draftFromProduct } from "@/lib/product-create";
 import NewProductPanel from "@/components/admin/NewProductPanel";
@@ -550,10 +551,18 @@ interface Props {
 }
 
 const ProductsPanel = ({ summary, onChanged }: Props) => {
-  const [term, setTerm] = useState("");
-  const [products, setProducts] = useState<DeskProduct[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
+  const search = useCallback((value: string) => searchDeskProducts(value), []);
+  const {
+    term,
+    setTerm,
+    rows: products,
+    loading,
+    error: loadError,
+    runNow,
+    patchRows,
+  } = useProductSearch<DeskProduct>(search, {
+    formatError: (error) => errorText(error, "تعذر تحميل المنتجات."),
+  });
   const [editingSku, setEditingSku] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingSku, setSavingSku] = useState<string | null>(null);
@@ -580,25 +589,6 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
     });
   }, []);
 
-  const load = useCallback(async (searchTerm: string) => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const rows = await searchDeskProducts(searchTerm);
-      setProducts(rows);
-    } catch (error) {
-      setLoadError(errorText(error, "تعذر تحميل المنتجات."));
-      setProducts([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => void load(term), 250);
-    return () => clearTimeout(timer);
-  }, [term, load]);
-
   const saveStock = async (product: DeskProduct) => {
     const raw = stockDrafts[product.sku];
     if (raw === undefined) return;
@@ -619,7 +609,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
     setSavingSku(product.sku);
     try {
       await saveProductStock(product.sku, next);
-      setProducts((current) =>
+      patchRows((current) =>
         current.map((row) => (row.sku === product.sku ? { ...row, stock: next } : row)),
       );
       setStockDrafts((current) => {
@@ -674,6 +664,12 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
         <input
           value={term}
           onChange={(e) => setTerm(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              runNow();
+            }
+          }}
           placeholder="ابحث بالاسم أو الكود أو الماركة"
           className="w-full min-h-[48px] border border-border rounded-xl pr-10 pl-10 bg-card outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
