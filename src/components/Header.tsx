@@ -24,7 +24,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import logoLockup from "@/assets/logo-lockup.svg";
+import logo from "@/assets/logo.webp";
 
 const Header = () => {
   const { totalItems, openCart } = useCart();
@@ -130,17 +130,22 @@ const Header = () => {
                 <Menu size={22} />
               </button>
 
-              <Link to="/" className="flex flex-col items-start flex-shrink-0 group">
+              <Link to="/" className="flex items-center gap-2.5 flex-shrink-0 group">
                 <img
-                  src={logoLockup}
+                  src={logo}
                   alt="Mobile Magic"
-                  width={160}
-                  height={44}
-                  className="h-8 sm:h-9 w-auto transition-transform group-hover:scale-105"
+                  width={40}
+                  height={42}
+                  className="h-9 sm:h-10 w-auto mix-blend-multiply transition-transform group-hover:scale-105"
                 />
-                <span className="hidden sm:block text-[10px] font-semibold text-muted-foreground mt-0.5">
-                  إكسسوارات موبايلات أصلية
-                </span>
+                <div className="leading-none">
+                  <span className="font-extrabold text-lg sm:text-xl tracking-tight text-foreground block">
+                    Mobile <span className="text-primary">Magic</span>
+                  </span>
+                  <span className="hidden sm:block text-[10px] font-semibold text-muted-foreground mt-0.5">
+                    إكسسوارات موبايلات أصلية
+                  </span>
+                </div>
               </Link>
             </div>
 
@@ -371,7 +376,10 @@ const Header = () => {
         <SheetContent side="right" className="w-[300px] sm:w-[340px] p-0 flex flex-col" dir="rtl">
           <SheetHeader className="p-5 border-b border-border text-right">
             <SheetTitle className="flex items-center gap-2.5 pl-8">
-              <img src={logoLockup} alt="Mobile Magic" className="h-8 w-auto" />
+              <img src={logo} alt="Mobile Magic" className="h-9 w-auto mix-blend-multiply" />
+              <span className="font-extrabold text-lg">
+                Mobile <span className="text-primary">Magic</span>
+              </span>
             </SheetTitle>
             <SheetDescription className="sr-only">قائمة التنقل الرئيسية والأقسام</SheetDescription>
           </SheetHeader>

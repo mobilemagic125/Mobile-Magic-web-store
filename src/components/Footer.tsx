@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Truck, ShieldCheck, Banknote, MessageCircle, MapPin } from "lucide-react";
 import { useCategories } from "@/hooks/useCatalog";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
-import logoLockupLight from "@/assets/logo-lockup-light.svg";
+import logo from "@/assets/logo.webp";
 
 const Footer = () => {
   const { data: categories = [] } = useCategories();
@@ -14,15 +14,18 @@ const Footer = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand Column */}
           <div className="space-y-4">
-            <Link to="/" className="inline-flex flex-col items-start gap-1 group">
-              <img
-                src={logoLockupLight}
-                alt="Mobile Magic"
-                width={180}
-                height={50}
-                className="h-11 w-auto"
-              />
-              <span className="text-xs text-white/60">{STORE_CONFIG.tagline}</span>
+            <Link to="/" className="inline-flex items-center gap-3 group">
+              <div className="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-sm">
+                <img src={logo} alt="Mobile Magic" className="w-full h-full object-contain" />
+              </div>
+              <div>
+                <span className="font-extrabold text-xl tracking-tight text-white block leading-none">
+                  Mobile <span className="text-secondary">Magic</span>
+                </span>
+                <span className="text-xs text-white/60 mt-1 block">
+                  {STORE_CONFIG.tagline}
+                </span>
+              </div>
             </Link>
 
             <p className="text-white/65 text-sm leading-relaxed">

@@ -4,7 +4,7 @@ import { useCategories, useProductCount } from "@/hooks/useCatalog";
 import heroBgWebp from "@/assets/hero-bg.webp";
 import heroBgMobileWebp from "@/assets/hero-bg-mobile.webp";
 import heroBgTabletWebp from "@/assets/hero-bg-tablet.webp";
-import logoLockupLight from "@/assets/logo-lockup-light.svg";
+import logo from "@/assets/logo.webp";
 
 /**
  * The wide photo carries the shield and the wordmark painted into it, which a
@@ -43,13 +43,14 @@ const HeroSection = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-12 sm:py-16 lg:py-20">
         <div className="max-w-xl">
-          <img
-            src={logoLockupLight}
-            alt="Mobile Magic"
-            width={150}
-            height={41}
-            className="h-10 w-auto mb-4 lg:hidden"
-          />
+          <div className="flex items-center gap-3 mb-5 lg:hidden">
+            <div className="w-12 h-12 rounded-xl bg-white p-2 flex items-center justify-center shadow-sm">
+              <img src={logo} alt="Mobile Magic" className="w-full h-full object-contain" />
+            </div>
+            <span className="font-extrabold text-xl tracking-tight text-white leading-none">
+              Mobile <span className="text-secondary">Magic</span>
+            </span>
+          </div>
 
           <h1 className="text-3xl sm:text-4xl md:text-[42px] font-bold text-white leading-[1.5] tracking-tight mb-4">
             كل اللي موبايلك{" "}
