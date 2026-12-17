@@ -11,12 +11,14 @@ import logoLockupLight from "@/assets/logo-lockup-light.svg";
  * phone's narrow crop cannot show. So below 1024px the name comes from the
  * vector lockup above the headline, and the photo stays the product shot.
  */
+// lg:min-h-[681px] keeps the desktop banner at its original height, so the shield
+// and wordmark painted into the photo keep their original position and scale.
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
   const { data: productCount } = useProductCount();
 
   return (
-    <section className="relative overflow-hidden surface-dark">
+    <section className="relative overflow-hidden surface-dark lg:min-h-[681px]">
       <div className="absolute inset-0">
         <picture>
           <source media="(max-width: 639px)" srcSet={heroBgMobileWebp} type="image/webp" />
@@ -34,9 +36,9 @@ const HeroSection = () => {
         </picture>
         {/* A light wash over the whole photo, then a real scrim under the type:
             the headline keeps a floor on a phone as well as on a wide screen. */}
-        <div className="absolute inset-0 bg-gradient-to-l from-[#081226]/80 via-[#0b1830]/40 to-[#0a1526]/10" />
-        <div className="absolute inset-y-0 right-0 w-full sm:w-[58%] lg:w-[46%] bg-gradient-to-l from-[#081226] via-[#081226]/82 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#081226]/90 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-l from-[#091224]/95 via-[#0b1830]/82 to-[#091224]/30" />
+        <div className="absolute inset-y-0 right-0 w-full sm:w-[58%] bg-gradient-to-l from-[#081226] via-[#081226]/82 to-transparent lg:hidden" />
+        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#081226]/90 to-transparent lg:hidden" />
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-12 sm:py-16 lg:py-20">
