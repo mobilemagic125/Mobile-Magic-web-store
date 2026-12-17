@@ -24,7 +24,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import logo from "@/assets/logo-transparent.webp";
+import logo from "@/assets/logo.webp";
 
 const Header = () => {
   const { totalItems, openCart } = useCart();
@@ -136,7 +136,7 @@ const Header = () => {
                   alt="Mobile Magic"
                   width={40}
                   height={42}
-                  className="h-9 sm:h-10 w-auto transition-transform group-hover:scale-105"
+                  className="h-9 sm:h-10 w-auto mix-blend-multiply transition-transform group-hover:scale-105"
                 />
                 <div className="leading-none">
                   <span className="font-extrabold text-lg sm:text-xl tracking-tight text-foreground block">
@@ -376,7 +376,7 @@ const Header = () => {
         <SheetContent side="right" className="w-[300px] sm:w-[340px] p-0 flex flex-col" dir="rtl">
           <SheetHeader className="p-5 border-b border-border text-right">
             <SheetTitle className="flex items-center gap-2.5 pl-8">
-              <img src={logo} alt="Mobile Magic" className="h-9 w-auto" />
+              <img src={logo} alt="Mobile Magic" className="h-9 w-auto mix-blend-multiply" />
               <span className="font-extrabold text-lg">
                 Mobile <span className="text-primary">Magic</span>
               </span>
