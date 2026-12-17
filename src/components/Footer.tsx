@@ -118,6 +118,21 @@ const Footer = () => {
                   سلة المشتريات وإتمام الطلب
                 </Link>
               </li>
+              <li>
+                <Link to="/about" className="hover:text-secondary transition">
+                  من نحن
+                </Link>
+              </li>
+              <li>
+                <Link to="/returns" className="hover:text-secondary transition">
+                  الاستبدال والاسترجاع
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-secondary transition">
+                  تواصل معنا
+                </Link>
+              </li>
             </ul>
           </div>
 

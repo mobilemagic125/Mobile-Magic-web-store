@@ -18,6 +18,9 @@ const ProductPage = lazy(() => import("./pages/ProductPage"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Admin = lazy(() => import("./pages/Admin"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const About = lazy(() => import("./pages/About"));
+const Returns = lazy(() => import("./pages/Returns"));
+const Contact = lazy(() => import("./pages/Contact"));
 const ChatBot = lazy(() => import("@/components/ChatBot"));
 
 const queryClient = new QueryClient();
@@ -42,6 +45,9 @@ const StoreLayout = () => (
           <Route path="/shop" element={<Shop />} />
           <Route path="/product/:id" element={<ProductPage />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/returns" element={<Returns />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
