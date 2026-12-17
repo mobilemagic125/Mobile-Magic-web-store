@@ -43,13 +43,29 @@ export function brandContradictsName(name: string | null | undefined, brand: str
   const nameTokens = tokens(name ?? "");
   if (nameTokens.length === 0) return false;
 
-  const known = [...PHONE_MAKERS, ...OTHER_MAKERS];
+  // Only accessory makers can contradict a brand this way. A phone maker named in
+  // the text ("Oppo Realme", "Honor 50 / Huawei nova") is the phone the part fits,
+  // not a competing manufacturer, so it never counts as a contradiction.
+  const known = [...OTHER_MAKERS];
   const brandAliases = MAKER_ALIASES[brandKey] ?? [];
   const ownWords = new Set<string>([...brandKey.split(" "), ...brandAliases]);
 
+  // A name that already carries the brand, or a model word that stands for it
+  // ("Galaxy" for Samsung, "iPhone" for Apple), contradicts nothing: the page
+  // is only wrong when the name never mentions the brand at all.
+  const flatName = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const flatBrand = brandKey.replace(/[^a-z0-9]/g, "");
+  // The brand word on its own is not a contradiction ("Spark Berry" written as
+  // one word). A phone maker named in the text is the phone it fits, which the
+  // maker list below already excludes.
+  if (flatBrand.length > 2 && flatName.includes(flatBrand) && !OTHER_MAKERS.some((m) => flatName.includes(m.replace(/[^a-z0-9]/g, "")) && m !== brandKey)) {
+    return false;
+  }
+
+  const flatBrandKey = brandKey.replace(/[^a-z0-9]/g, "");
   return known.some((maker) => {
-    if (maker === brandKey || ownWords.has(maker)) return false;
-    if (MAKER_ALIASES[maker]?.some((alias) => nameTokens.includes(alias) && ownWords.has(alias))) return false;
-    return containsToken(nameTokens, maker);
+    const flatMaker = maker.replace(/[^a-z0-9]/g, "");
+    if (flatMaker === flatBrandKey || ownWords.has(maker)) return false;
+    return containsToken(nameTokens, maker) || flatName.includes(flatMaker);
   });
 }

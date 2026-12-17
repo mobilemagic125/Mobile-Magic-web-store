@@ -26,3 +26,20 @@ describe("brandContradictsName", () => {
     expect(brandContradictsName("", "Apple")).toBe(false);
   });
 });
+
+describe("brandContradictsName scope", () => {
+  it("does not flag a name that names both makers, one of them the brand", () => {
+    expect(brandContradictsName("جراب كارتون Cartoon Case For Oppo Realme 12 Pro 5G", "Oppo")).toBe(false);
+    expect(brandContradictsName("جراب Silicone Case For Honor 50 / Huawei nova", "Honor")).toBe(false);
+    expect(brandContradictsName("جراب Silicone Case For Honor 50 / Huawei nova", "Huawei")).toBe(false);
+  });
+
+  it("does not flag a brand written without its space", () => {
+    expect(brandContradictsName("كابل شحن sparkberry USB TO Type-C", "Spark Berry")).toBe(false);
+  });
+
+  it("still flags the rows the owner described", () => {
+    expect(brandContradictsName("Puloka Flip Wallet Cover for iPhone 11 Pro Max Black", "Apple")).toBe(true);
+    expect(brandContradictsName("اسكرينة شاشة زجاج HD FULL CLASS LITO iphone 16 PRO max", "Apple")).toBe(true);
+  });
+});
