@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/catalog";
 import { toast } from "sonner";
 import OrderDetail from "@/components/admin/OrderDetail";
+import { customerWhatsAppLink } from "@/lib/phone";
 import {
   filterOrders,
   ORDER_RANGES,
@@ -53,13 +54,7 @@ function formatWhen(value: string): string {
   });
 }
 
-function whatsappLink(phone: string, reference: string): string {
-  const digits = phone.replace(/[^\d]/g, "");
-  const international = digits.startsWith("20") ? digits : `20${digits.replace(/^0+/, "")}`;
-  return `https://wa.me/${international}?text=${encodeURIComponent(
-    `بخصوص طلبك رقم ${reference} من Mobile Magic`,
-  )}`;
-}
+
 
 interface Props {
   onChanged: () => void;
@@ -263,14 +258,24 @@ const OrdersPanel = ({ onChanged }: Props) => {
                     >
                       <Phone size={12} /> {order.customer_phone}
                     </a>
-                    <a
-                      href={whatsappLink(order.customer_phone, order.reference)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#1f9d55]"
-                    >
-                      <MessageCircle size={12} /> واتساب
-                    </a>
+                    {customerWhatsAppLink(
+                      order.customer_phone,
+                      `بخصوص طلبك رقم ${order.reference} من Mobile Magic`,
+                    ) && (
+                      <a
+                        href={
+                          customerWhatsAppLink(
+                            order.customer_phone,
+                            `بخصوص طلبك رقم ${order.reference} من Mobile Magic`,
+                          ) ?? undefined
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#1f9d55]"
+                      >
+                        <MessageCircle size={12} /> واتساب
+                      </a>
+                    )}
                     {order.alt_phone && (
                       <span className="text-xs text-muted-foreground tabular-price" dir="ltr">
                         بديل: {order.alt_phone}

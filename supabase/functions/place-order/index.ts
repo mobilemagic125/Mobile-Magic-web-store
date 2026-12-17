@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+// Kept identical to src/lib/phone.ts on purpose: this function is deployed on
+// its own, and a test compares the two copies so they cannot drift apart.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -188,7 +190,7 @@ async function sendOrderAlert(order: OrderAlertInput): Promise<void> {
       `الشحن: ${money(order.shipping)}`,
       `الإجمالي عند الاستلام: ${money(order.total)}`,
       "",
-      `واتساب العميل: https://wa.me/2${normalizePhone(order.phone).replace(/^0/, "")}`,
+      customerWhatsAppLink(order.phone) ? `واتساب العميل: ${customerWhatsAppLink(order.phone)}` : "",
     ]
       .filter((line) => line !== "")
       .join("\n");
@@ -221,6 +223,43 @@ async function sendOrderAlert(order: OrderAlertInput): Promise<void> {
 
 function cleanSku(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/[^A-Za-z0-9._-]/g, "") : "";
+}
+
+/**
+ * A customer's number as an international Egyptian WhatsApp number, or null
+ * when it is not one. Egypt is 20, and a local mobile is 01X XXXXXXXX, so the
+ * leading zero is replaced by the country code: 01001266115 -> 201001266115.
+ */
+function toEgyptWhatsAppNumber(value: string | null | undefined): string | null {
+  const raw = (value ?? "").trim();
+  if (!raw) return null;
+
+  let digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return null;
+
+  if (digits.startsWith("00")) digits = digits.slice(2);
+
+  if (digits.startsWith("20")) {
+    return /^20(10|11|12|15)\d{8}$/.test(digits) ? digits : null;
+  }
+
+  if (digits.startsWith("0")) {
+    const national = digits.slice(1);
+    return /^(10|11|12|15)\d{8}$/.test(national) ? `20${national}` : null;
+  }
+
+  return /^(10|11|12|15)\d{8}$/.test(digits) ? `20${digits}` : null;
+}
+
+/** A wa.me link for a customer's number, or null when the number is unusable. */
+function customerWhatsAppLink(
+  phone: string | null | undefined,
+  text?: string,
+): string | null {
+  const number = toEgyptWhatsAppNumber(phone);
+  if (!number) return null;
+  const base = `https://wa.me/${number}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
 function normalizePhone(value: string): string {
