@@ -4,48 +4,22 @@ import { useCategories, useProductCount } from "@/hooks/useCatalog";
 import heroBgWebp from "@/assets/hero-bg.webp";
 import heroBgMobileWebp from "@/assets/hero-bg-mobile.webp";
 import heroBgTabletWebp from "@/assets/hero-bg-tablet.webp";
-import heroPhoneComposed from "@/assets/hero-phone-composed.webp";
 import logoLockupLight from "@/assets/logo-lockup-light.svg";
 
 /**
- * Three ways to get the shop's name onto a 390px phone, side by side:
- *   1  the wide photo, crop shifted so the painted lockup is in frame
- *   2  a purpose-built portrait composition with the lockup in the image
- *   3  the vector lockup above the headline (phones and tablets only)
- * Desktop is the same in all three. `?hero=1|2|3` picks one while the shop
- * owner chooses; 3 is the default.
+ * The wide photo carries the shield and the wordmark painted into it, which a
+ * phone's narrow crop cannot show. So below 1024px the name comes from the
+ * vector lockup above the headline, and the photo stays the product shot.
  */
-type Variant = "1" | "2" | "3";
-
-const variantFromUrl = (): Variant => {
-  const value = new URLSearchParams(window.location.search).get("hero");
-  return value === "1" || value === "2" || value === "3" ? value : "3";
-};
-
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
   const { data: productCount } = useProductCount();
-  const variant = variantFromUrl();
-
-  const phoneImage = {
-    "1": heroBgWebp,           // the wide shot itself, positioned by object-position
-    "2": heroPhoneComposed,    // portrait composition, lockup inside the image
-    "3": heroBgMobileWebp,     // the narrow crop as it is today
-  }[variant];
-
-  const copyTop = {
-    "1": "pt-[400px] sm:pt-16",           // room for the lockup that is in the photo
-    "2": "pt-[118px] sm:pt-16",           // the composition holds the lockup above
-    "3": "pt-8",
-  }[variant];
-
-  const sectionTop = variant === "2" ? "min-h-[760px] sm:min-h-0 " : "";
 
   return (
-    <section className={`relative overflow-hidden surface-dark ${sectionTop}`}>
+    <section className="relative overflow-hidden surface-dark">
       <div className="absolute inset-0">
         <picture>
-          <source media="(max-width: 639px)" srcSet={phoneImage} type="image/webp" />
+          <source media="(max-width: 639px)" srcSet={heroBgMobileWebp} type="image/webp" />
           <source media="(max-width: 1023px)" srcSet={heroBgTabletWebp} type="image/webp" />
           <img
             src={heroBgWebp}
@@ -55,40 +29,25 @@ const HeroSection = () => {
             loading="eager"
             fetchPriority="high"
             decoding="async"
-            className={`w-full h-full object-cover ${
-              variant === "1" ? "object-[33%_top] sm:object-center" : "object-left sm:object-center"
-            }`}
+            className="w-full h-full object-cover object-left sm:object-center"
           />
         </picture>
         {/* A light wash over the whole photo, then a real scrim under the type:
             the headline keeps a floor on a phone as well as on a wide screen. */}
-        {variant === "2" && (
-          <div className="absolute inset-0 sm:hidden bg-gradient-to-b from-[#081226]/10 via-[#081226]/40 to-[#081226]/68" />
-        )}
-        <div
-          className={`absolute inset-0 bg-gradient-to-l from-[#081226]/80 via-[#0b1830]/40 to-[#0a1526]/10 ${
-            variant === "2" ? "hidden sm:block" : ""
-          }`}
-        />
-        <div
-          className={`absolute inset-y-0 right-0 w-full sm:w-[58%] lg:w-[46%] bg-gradient-to-l from-[#081226] via-[#081226]/82 to-transparent ${
-            variant === "2" ? "hidden sm:block" : ""
-          }`}
-        />
+        <div className="absolute inset-0 bg-gradient-to-l from-[#081226]/80 via-[#0b1830]/40 to-[#0a1526]/10" />
+        <div className="absolute inset-y-0 right-0 w-full sm:w-[58%] lg:w-[46%] bg-gradient-to-l from-[#081226] via-[#081226]/82 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#081226]/90 to-transparent" />
       </div>
 
-      <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 ${copyTop} pb-12 sm:py-16 lg:py-20`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-12 sm:py-16 lg:py-20">
         <div className="max-w-xl">
-          {variant === "3" && (
-            <img
-              src={logoLockupLight}
-              alt="Mobile Magic"
-              width={150}
-              height={41}
-              className="h-10 w-auto mb-4 lg:hidden"
-            />
-          )}
+          <img
+            src={logoLockupLight}
+            alt="Mobile Magic"
+            width={150}
+            height={41}
+            className="h-10 w-auto mb-4 lg:hidden"
+          />
 
           <h1 className="text-3xl sm:text-4xl md:text-[42px] font-bold text-white leading-[1.5] tracking-tight mb-4">
             كل اللي موبايلك{" "}
