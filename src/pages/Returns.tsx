@@ -1,7 +1,29 @@
 import { MessageCircle, PackageCheck, ShieldCheck } from "lucide-react";
 import SEO from "@/components/SEO";
-import DraftNote from "@/components/DraftNote";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
+
+const policy = [
+  {
+    title: "عندك 14 يوم",
+    body: "من يوم ما الشحنة توصلك، تقدر تطلب استبدال.",
+  },
+  {
+    title: "الحالات اللي بنستبدل فيها",
+    body: "لو المنتج فيه عيب صناعة، أو لو اللي وصلك مختلف عن اللي طلبته. تغيير الرأي مش من ضمن الاستبدال.",
+  },
+  {
+    title: "شحن الإرجاع",
+    body: "على العميل، إلا لو المشكلة من عندنا — عيب صناعة أو منتج مختلف — فالشحن علينا.",
+  },
+  {
+    title: "استبدال بس",
+    body: "مفيش استرجاع فلوس.",
+  },
+  {
+    title: "المنتج المفتوح أو المستخدم",
+    body: "مش بنقبله، إلا لو فيه عيب.",
+  },
+];
 
 const steps = [
   {
@@ -22,7 +44,7 @@ const Returns = () => (
   <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
     <SEO
       title="الاستبدال والاسترجاع | Mobile Magic"
-      description="ضمان استبدال حقيقي على منتجات Mobile Magic، وخطوات طلب الاستبدال عبر واتساب."
+      description="سياسة استبدال Mobile Magic: 14 يوم من الاستلام، عيب صناعة أو منتج مختلف عن المطلوب، شحن الإرجاع على العميل إلا لو المشكلة من عندنا، استبدال بدون استرجاع فلوس."
       canonicalPath="/returns"
     />
 
@@ -32,12 +54,27 @@ const Returns = () => (
 
     <p className="text-[15px] sm:text-base text-muted-foreground leading-relaxed mb-8">
       في Mobile Magic عندنا ضمان استبدال حقيقي على المنتجات، وبنفحص الطلب قبل
-      الشحن عشان يوصلك سليم.
+      الشحن عشان يوصلك سليم. ودي تفاصيل الاستبدال بالظبط.
     </p>
 
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
       <div className="flex items-center gap-2 mb-4">
         <ShieldCheck size={18} className="text-primary flex-shrink-0" />
+        <h2 className="font-bold text-base text-foreground">سياسة الاستبدال</h2>
+      </div>
+      <ul className="space-y-3.5">
+        {policy.map((item) => (
+          <li key={item.title}>
+            <p className="font-bold text-[13px] text-foreground">{item.title}</p>
+            <p className="text-[13px] text-muted-foreground leading-relaxed">{item.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
+      <div className="flex items-center gap-2 mb-4">
+        <MessageCircle size={18} className="text-primary flex-shrink-0" />
         <h2 className="font-bold text-base text-foreground">إزاي تطلب استبدال</h2>
       </div>
       <ol className="space-y-3.5">
@@ -67,27 +104,13 @@ const Returns = () => (
       </a>
     </div>
 
-    <div className="rounded-2xl border border-border bg-card p-4 mb-4">
+    <div className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center gap-2">
         <PackageCheck size={18} className="text-primary flex-shrink-0" />
         <p className="text-[13px] text-muted-foreground leading-relaxed">
           احتفظ بالعلبة والملحقات اللي جت مع المنتج لحد ما تتأكد إن كل حاجة تمام.
         </p>
       </div>
-    </div>
-
-    <div className="space-y-3">
-      <p className="text-xs font-bold text-muted-foreground">
-        البنود دي محتاجة قرارك قبل النشر (مش جزء من نص الصفحة النهائي):
-      </p>
-      <DraftNote>المدة المسموح فيها لطلب الاستبدال بعد الاستلام: ...... يوم.</DraftNote>
-      <DraftNote>
-        إيه الحالات اللي بنستبدل فيها؟ عيب صناعة بس، ولا كمان منتج مختلف عن اللي
-        اتعرض، ولا تغيير رأي؟
-      </DraftNote>
-      <DraftNote>مين بيدفع شحن الإرجاع في كل حالة؟</DraftNote>
-      <DraftNote>هل بنعمل استرجاع فلوس، ولا استبدال بس؟</DraftNote>
-      <DraftNote>المنتج المفتوح أو المستخدم بيتقبل استبدال، ولا لازم يكون مقفول؟</DraftNote>
     </div>
   </div>
 );

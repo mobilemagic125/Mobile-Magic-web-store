@@ -1,6 +1,5 @@
 import { Banknote, MessageCircle, PackageCheck, ShieldCheck, Truck } from "lucide-react";
 import SEO from "@/components/SEO";
-import DraftNote from "@/components/DraftNote";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
 
 const points = [
@@ -30,7 +29,7 @@ const About = () => (
   <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
     <SEO
       title="من نحن | Mobile Magic"
-      description="Mobile Magic متجر مصري لإكسسوارات الموبايل: جرابات، شواحن سريعة، باور بانك، سماعات، كابلات واسكرينات حماية، بشحن لكل محافظات مصر والدفع عند الاستلام."
+      description="Mobile Magic متجر مصري لإكسسوارات الموبايل من 2010: جرابات، شواحن سريعة، باور بانك، سماعات، كابلات واسكرينات حماية، بشحن لكل محافظات مصر والدفع عند الاستلام."
       canonicalPath="/about"
     />
 
@@ -40,6 +39,9 @@ const About = () => (
       Mobile Magic متجر مصري لإكسسوارات الموبايل: جرابات، شواحن سريعة، باور بانك،
       سماعات، كابلات، واسكرينات حماية — من ماركات زي Anker و Joyroom و LDNIO
       و Spigen و Samsung.
+    </p>
+    <p className="text-[15px] sm:text-base text-muted-foreground leading-relaxed mb-3">
+      فاتحين من 2010، ومن ساعتها بنجهّز إكسسوارات الموبايل لعملاء في كل محافظات مصر.
     </p>
     <p className="text-[15px] sm:text-base text-muted-foreground leading-relaxed mb-8">
       في المتجر أكتر من 2300 منتج من أكتر من 60 ماركة، والطلب بيوصلك في أي محافظة
@@ -75,13 +77,6 @@ const About = () => (
           {STORE_CONFIG.whatsappDisplay}
         </span>
       </a>
-    </div>
-
-    <div className="mt-6">
-      <DraftNote>
-        تحب نضيف سطر عن بداية المتجر أو مين اللي واقف وراه (سنة التأسيس مثلاً)؟ لو
-        مش عايز، السطر ده يتشال والصفحة تنزل من غيره.
-      </DraftNote>
     </div>
   </div>
 );

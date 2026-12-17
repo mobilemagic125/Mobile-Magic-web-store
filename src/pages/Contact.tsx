@@ -1,13 +1,12 @@
-import { Clock, Facebook, Instagram, MapPin, MessageCircle, Phone, ShoppingBag } from "lucide-react";
+import { Clock, Facebook, Instagram, MapPin, MessageCircle, ShoppingBag } from "lucide-react";
 import SEO from "@/components/SEO";
-import DraftNote from "@/components/DraftNote";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
 
 const Contact = () => (
   <div className="max-w-3xl mx-auto px-4 py-10 sm:py-14">
     <SEO
       title="تواصل معنا | Mobile Magic"
-      description="تواصل مع Mobile Magic على واتساب 0100 126 6115 للاستفسار عن منتج أو طلب، أو اطلب مباشرة من المتجر بالدفع عند الاستلام."
+      description="تواصل مع Mobile Magic على واتساب 0100 126 6115 من 10 ص لـ 10 م، أو زورنا في حدائق حلوان - ميدان الجامع، أو اطلب من الموقع بالدفع عند الاستلام."
       canonicalPath="/contact"
     />
 
@@ -19,11 +18,15 @@ const Contact = () => (
 
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
       <div className="flex items-center gap-2 mb-2">
-        <Phone size={18} className="text-primary flex-shrink-0" />
+        <MessageCircle size={18} className="text-primary flex-shrink-0" />
         <h2 className="font-bold text-base text-foreground">واتساب خدمة العملاء</h2>
       </div>
-      <p dir="ltr" className="text-2xl font-bold text-price tabular-price mb-4">
+      <p dir="ltr" className="text-2xl font-bold text-price tabular-price mb-2 text-right">
         {STORE_CONFIG.whatsappDisplay}
+      </p>
+      <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground mb-4">
+        <Clock size={15} className="flex-shrink-0" />
+        <span>بنرد من 10 ص لـ 10 م</span>
       </p>
       <a
         href={buildWhatsAppUrl("أهلاً Mobile Magic، عندي استفسار")}
@@ -38,6 +41,16 @@ const Contact = () => (
 
     <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
       <div className="flex items-center gap-2 mb-2">
+        <MapPin size={18} className="text-primary flex-shrink-0" />
+        <h2 className="font-bold text-base text-foreground">العنوان</h2>
+      </div>
+      <p className="text-[13px] text-muted-foreground leading-relaxed">
+        حدائق حلوان - ميدان الجامع
+      </p>
+    </div>
+
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-4">
+      <div className="flex items-center gap-2 mb-2">
         <ShoppingBag size={18} className="text-primary flex-shrink-0" />
         <h2 className="font-bold text-base text-foreground">الطلبات</h2>
       </div>
@@ -47,7 +60,7 @@ const Contact = () => (
       </p>
     </div>
 
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-soft mb-6">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
       <h2 className="font-bold text-base text-foreground mb-3">تابعنا</h2>
       <div className="flex flex-wrap items-center gap-2.5">
         <a
@@ -77,23 +90,6 @@ const Contact = () => (
           <span>تيك توك</span>
         </a>
       </div>
-    </div>
-
-    <div className="space-y-3">
-      <p className="text-xs font-bold text-muted-foreground">
-        البنود دي محتاجة قرارك قبل النشر (مش جزء من نص الصفحة النهائي):
-      </p>
-      <DraftNote>
-        <span className="inline-flex items-center gap-1.5">
-          <Clock size={14} /> مواعيد الرد على واتساب (مثال: من 10 ص لـ 10 م)؟
-        </span>
-      </DraftNote>
-      <DraftNote>
-        <span className="inline-flex items-center gap-1.5">
-          <MapPin size={14} /> فيه عنوان أو مقر تحب ننشره؟ لو لأ، السطر ده يتشال.
-        </span>
-      </DraftNote>
-      <DraftNote>فيه رقم تاني (خط أرضي أو رقم للطلبات) تحب يظهر على الصفحة؟</DraftNote>
     </div>
   </div>
 );
