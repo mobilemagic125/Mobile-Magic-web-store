@@ -172,11 +172,11 @@ const ShippingPanel = ({ onChanged }: { onChanged?: () => void }) => {
           return (
             <div
               key={gov.id}
-              className={`flex items-center gap-3 px-4 py-3 ${
+              className={`flex flex-wrap items-center gap-3 px-4 py-3 ${
                 index === 0 ? "" : "border-t border-border"
               }`}
             >
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 w-full sm:w-auto sm:flex-1">
                 <div className="font-bold text-sm text-foreground truncate">{gov.name}</div>
                 <div className="text-[11px] text-muted-foreground">{gov.deliveryEstimate}</div>
               </div>
