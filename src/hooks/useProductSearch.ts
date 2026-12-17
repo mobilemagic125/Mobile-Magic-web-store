@@ -18,6 +18,7 @@ export interface ProductSearch<T> {
   loading: boolean;
   error: string;
   runNow: () => void;
+  refresh: (nextTerm?: string) => void;
   patchRows: (update: (rows: T[]) => T[]) => void;
 }
 
@@ -61,9 +62,22 @@ export function useProductSearch<T>(
     void run(term);
   }, [run, term]);
 
+  /**
+   * Reloads the list now, for the term in the box or for the one you pass.
+   * Nothing here throws: a failed refresh lands in `error`, where the panel
+   * shows it as a list problem rather than a problem with what was just saved.
+   */
+  const refresh = useCallback(
+    (nextTerm?: string) => {
+      if (nextTerm !== undefined) setTerm(nextTerm);
+      void run(nextTerm ?? term);
+    },
+    [run, term],
+  );
+
   const patchRows = useCallback((update: (current: T[]) => T[]) => {
     setRows((current) => update(current));
   }, []);
 
-  return { term, setTerm, rows, loading, error, runNow, patchRows };
+  return { term, setTerm, rows, loading, error, runNow, refresh, patchRows };
 }

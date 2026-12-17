@@ -226,14 +226,17 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
     setSaving(true);
     try {
       await saveProductDetails(product.sku, value);
-      toast.success("المنتج اتحدث.");
-      onSaved();
-      onClose();
     } catch (error) {
       toast.error(errorText(error, "تعذر حفظ المنتج."));
+      return;
     } finally {
       setSaving(false);
     }
+    // The row is written. Everything below is the screen catching up, and none
+    // of it is allowed to tell the editor the save failed.
+    toast.success("المنتج اتحدث.");
+    onSaved();
+    onClose();
   };
 
   const toggleVisibility = async () => {
@@ -559,6 +562,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
     loading,
     error: loadError,
     runNow,
+    refresh,
     patchRows,
   } = useProductSearch<DeskProduct>(search, {
     formatError: (error) => errorText(error, "تعذر تحميل المنتجات."),
@@ -588,6 +592,17 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
       galleryUrls,
     });
   }, []);
+
+  // A save has already been written by the time this runs, so the reload that
+  // follows it must never throw back into the save's own error handler.
+  const reloadList = useCallback(() => {
+    try {
+      refresh();
+      onChanged();
+    } catch {
+      // The list shows its own load error; the save already succeeded.
+    }
+  }, [refresh, onChanged]);
 
   const saveStock = async (product: DeskProduct) => {
     const raw = stockDrafts[product.sku];
@@ -795,7 +810,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
           onCreated={() => {
             setAdding(false);
             setTerm("");
-            void load("");
+            refresh("");
             onChanged();
           }}
         />
@@ -810,7 +825,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
           onCreated={() => {
             setCopying(null);
             setTerm("");
-            void load("");
+            refresh("");
             onChanged();
           }}
         />
@@ -821,10 +836,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
           product={editing}
           onCopy={(product) => void startCopy(product)}
           onClose={() => setEditingSku(null)}
-          onSaved={() => {
-            void load(term);
-            onChanged();
-          }}
+          onSaved={reloadList}
         />
       )}
     </div>
