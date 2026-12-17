@@ -59,10 +59,42 @@ function friendlyError(message: string): string {
 }
 
 function buildProductSelect() {
-  return supabase.from("products").select("*", { count: "exact" });
+  // The gallery rides along with the row so a product whose main image is empty
+  // can still show its first gallery photo instead of a grey box.
+  return supabase.from("products").select("*, product_images(url, sort_order)", { count: "exact" });
 }
 
 type ProductSelect = ReturnType<typeof buildProductSelect>;
+
+/**
+ * First gallery photo per product, for the cards whose main image is empty.
+ * One lookup for the products that need it; nothing about the product row
+ * changes, so a product with no photo anywhere keeps its current behaviour.
+ */
+async function fetchGalleryCovers(skus: string[]): Promise<Record<string, string>> {
+  const wanted = skus.filter((sku) => sku.length > 0).slice(0, 100);
+  if (wanted.length === 0) return {};
+
+  const { data, error } = await supabase
+    .from("product_images")
+    .select("url, sort_order, products!inner(sku)")
+    .filter("products.sku", "in", `(${wanted.join(",")})`)
+    .order("sort_order", { ascending: true });
+
+  if (error) return {};
+
+  const covers: Record<string, string> = {};
+  for (const row of data ?? []) {
+    const entry = row as {
+      url?: string | null;
+      products?: { sku?: string | null } | null;
+    };
+    const sku = entry.products?.sku ?? "";
+    const url = entry.url ?? "";
+    if (sku && url && !covers[sku]) covers[sku] = url;
+  }
+  return covers;
+}
 
 function applySort(builder: ProductSelect, sort: ProductSort): ProductSelect {
   switch (sort) {
@@ -154,7 +186,7 @@ export async function fetchProducts(query: ProductQuery): Promise<ProductPageRes
   const { data, error, count } = response;
   if (error) throw new CatalogError(friendlyError(error.message));
 
-  const items = (data ?? []).map((row) => mapProductRow(row as ProductRow));
+  const items = (data ?? []).map((row) => mapProductRow(row as unknown as ProductRow));
   const total = typeof count === "number" ? count : null;
   const hasMore = total !== null ? from + items.length < total : items.length === pageSize;
 
@@ -209,12 +241,25 @@ async function searchProducts(
   }
 
   const payload = (data ?? {}) as SearchRpcPayload;
-  const items = (payload.items ?? []).map((row) => mapProductRow(row as ProductRow));
+  const items = (payload.items ?? []).map((row) => mapProductRow(row as unknown as ProductRow));
+
+  // The search function returns product rows only, so a card whose main image
+  // is empty gets its first gallery photo here.
+  const covers = await fetchGalleryCovers(
+    (payload.items ?? [])
+      .filter((row) => !row?.image_url)
+      .map((row) => row?.sku ?? "")
+      .filter((sku) => sku.length > 0),
+  );
+  const shown = items.map((item) => {
+    const cover = covers[item.sku];
+    return cover ? { ...item, image: cover, images: [cover] } : item;
+  });
   const total = typeof payload.total === "number" ? payload.total : null;
   const hasMore =
-    total !== null ? page * pageSize + items.length < total : items.length === pageSize;
+    total !== null ? page * pageSize + shown.length < total : shown.length === pageSize;
 
-  return { items, total, hasMore, page };
+  return { items: shown, total, hasMore, page };
 }
 
 /** What a home-page row is ranked by, so the page can label it honestly. */
@@ -477,19 +522,18 @@ export async function fetchRelatedProducts(product: Product, limit = 4): Promise
   ensureConfigured();
   if (!product.category) return [];
 
-  const { data, error } = await supabase
+  const query = supabase
     .from("products")
-    .select("*")
+    .select("*, product_images(url, sort_order)")
     .not("is_active", "is", false)
     .eq("category_slug", product.category)
-    .neq("sku", product.sku)
-    .order("sku", { ascending: true })
-    .limit(24);
+    .neq("sku", product.sku);
+  const { data, error } = await query.order("sku", { ascending: true }).limit(24);
 
   if (error) throw new CatalogError(friendlyError(error.message));
 
   return (data ?? [])
-    .map((row) => mapProductRow(row as ProductRow))
+    .map((row) => mapProductRow(row as unknown as ProductRow))
     .filter((candidate) => candidate.price > 0)
     .sort((a, b) => Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
     .slice(0, limit);
