@@ -56,7 +56,7 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-white/85 font-medium text-[15px] sm:text-[17px] mb-8 leading-[1.7] max-w-lg">
-            جرابات MagSafe، باور بانك وشواحن سريعة GaN، سماعات أصلية، واسكرينات 9H بأفضل سعر في مصر مع ضمان استبدال حقيقي والدفع عند الاستلام.
+            جرابات MagSafe، باور بانك وشواحن سريعة GaN، سماعات أصلية، واسكرينات 9H بأفضل سعر في مصر مع ضمان استبدال واسترجاع والدفع عند الاستلام.
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">

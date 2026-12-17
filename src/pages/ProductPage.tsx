@@ -250,7 +250,7 @@ const ProductPage = () => {
         title={`${product.name} | Mobile Magic`}
         description={`${product.name}${product.brand ? ` من ${product.brand}` : ""} بسعر ${formatPrice(
           product.price,
-        )} مع ضمان استبدال حقيقي والدفع عند الاستلام في مصر.`}
+        )} مع ضمان استبدال واسترجاع والدفع عند الاستلام في مصر.`}
         canonicalPath={`/product/${encodeURIComponent(product.sku)}`}
         ogType="product"
         structuredData={structuredData}
@@ -546,7 +546,7 @@ const ProductPage = () => {
             </div>
             <div className="bg-card border border-border rounded-xl p-3 text-center">
               <ShieldCheck size={19} className="text-primary mx-auto mb-1.5" />
-              <div className="text-xs font-bold text-foreground">ضمان استبدال</div>
+              <div className="text-xs font-bold text-foreground">ضمان استبدال واسترجاع</div>
             </div>
           </div>
         </div>
@@ -595,7 +595,7 @@ const ProductPage = () => {
               <div>
                 <div className="font-bold text-foreground mb-1">الضمان والدفع عند الاستلام</div>
                 <p>
-                  جميع منتجات Mobile Magic أصلية وتخضع لفحص الجودة قبل الشحن مع ضمان استبدال حقيقي وإمكانية الدفع كاش عند الاستلام.
+                  جميع منتجات Mobile Magic أصلية وتخضع لفحص الجودة قبل الشحن مع ضمان استبدال واسترجاع وإمكانية الدفع كاش عند الاستلام.
                 </p>
               </div>
             </div>

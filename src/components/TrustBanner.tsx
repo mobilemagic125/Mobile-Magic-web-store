@@ -13,7 +13,7 @@ const pillars = [
   },
   {
     icon: ShieldCheck,
-    title: "ضمان استبدال حقيقي",
+    title: "ضمان استبدال واسترجاع",
     subtitle: "منتجات أصلية 100% وفحص قبل الشحن",
   },
   {
