@@ -662,7 +662,9 @@ const ProductPage = () => {
         aria-hidden={!showStickyBuyBar}
       >
         <div className="flex-shrink-0">
-          <div className="text-[10px] text-muted-foreground font-semibold">الإجمالي</div>
+          <div className="text-[10px] text-muted-foreground font-semibold">
+            {outOfStock ? "السعر" : "الإجمالي"}
+          </div>
           <div className="font-bold text-price text-base tabular-price">
             {priceMissing ? "—" : formatPrice(product.price * quantity)}
           </div>
