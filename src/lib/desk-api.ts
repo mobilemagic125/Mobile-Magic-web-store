@@ -64,6 +64,10 @@ function friendlyError(error: { message?: string } | null | undefined): string {
   if (/stock cannot be negative/i.test(message)) return "الكمية ما ينفعش تكون أقل من صفر.";
   if (/image must be a URL/i.test(message)) return "لينك الصورة لازم يبدأ بـ http أو https.";
   if (/duplicate key|unique constraint/i.test(message)) return "الكود ده مستخدم قبل كده. جرّب تحفظ تاني.";
+  if (/bulk price would go below zero/i.test(message)) return "الدفعة دي هتخلي السعر أقل من صفر في صفوف. عدّل الرقم وجرب تاني.";
+  if (/already put back/i.test(message)) return "الدفعة دي اترجعت قبل كده.";
+  if (/does not exist/i.test(message) && /category/i.test(message)) return "القسم ده مش موجود.";
+  if (/bulk (field|op|value|change)/i.test(message)) return "التغيير ده مش مسموح في التعديل الجماعي.";
   if (/category/i.test(message) && /foreign key/i.test(message)) return "القسم اللي اخترته مش موجود. اختار قسم تاني.";
   if (/failed to fetch|networkerror|network error/i.test(message)) return "مفيش اتصال بالسيرفر. جرّب تاني.";
   return message ? `تعذر الحفظ: ${message}` : RETRY;
@@ -149,6 +153,76 @@ export async function searchDeskProducts(
     stock: toNumber(row.stock),
     is_active: row.is_active !== false,
   }));
+}
+
+/** Where a batch runs: the list he is looking at, or the rows he ticked. */
+export interface BulkScope {
+  query: string;
+  gap: string | null;
+  skus: string[] | null;
+}
+
+export interface BulkPreviewRow {
+  sku: string;
+  name_ar: string | null;
+  fields: { field: string; old: string | null; new: string | null }[];
+}
+
+export interface BulkPreview {
+  scope: number;
+  changed: number;
+  blocked: number;
+  bigMove: boolean;
+  sample: BulkPreviewRow[];
+}
+
+function bulkArgs(scope: BulkScope, changes: unknown) {
+  return {
+    p_query: scope.query,
+    p_gap: scope.gap,
+    p_skus: scope.skus,
+    p_changes: changes,
+  };
+}
+
+/** The batch on paper: what it would change, and the first rows of it. */
+export async function previewBulkEdit(
+  scope: BulkScope,
+  changes: { field: string; op: string; value: string | null }[],
+): Promise<BulkPreview> {
+  const { data, error } = await supabase.rpc("desk_bulk_preview", bulkArgs(scope, changes));
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  const sample = Array.isArray(raw.sample) ? (raw.sample as BulkPreviewRow[]) : [];
+  return {
+    scope: toNumber(raw.scope),
+    changed: toNumber(raw.changed),
+    blocked: toNumber(raw.blocked),
+    bigMove: raw.big_move === true,
+    sample,
+  };
+}
+
+/** Runs the batch. Either every row moves or none does. */
+export async function applyBulkEdit(
+  scope: BulkScope,
+  changes: { field: string; op: string; value: string | null }[],
+): Promise<{ batchId: string | null; changed: number }> {
+  const { data, error } = await supabase.rpc("desk_bulk_apply", bulkArgs(scope, changes));
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  return {
+    batchId: typeof raw.batch_id === "string" ? raw.batch_id : null,
+    changed: toNumber(raw.changed),
+  };
+}
+
+/** Puts a batch back, where the value is still the one the batch wrote. */
+export async function undoBulkEdit(batchId: string): Promise<{ restored: number }> {
+  const { data, error } = await supabase.rpc("desk_bulk_undo", { p_batch_id: batchId });
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  return { restored: toNumber(raw.restored) };
 }
 
 export async function fetchProductChanges(sku: string, limit = 6): Promise<ProductChangeRow[]> {

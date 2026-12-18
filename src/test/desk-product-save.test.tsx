@@ -53,7 +53,7 @@ const dadu = {
 
 async function openEditorAndSave() {
   render(<ProductsPanel summary={null} onChanged={() => {}} />);
-  const edit = await screen.findByRole("button", { name: /تعديل/ });
+  const edit = await screen.findByRole("button", { name: /^تعديل$/ });
   fireEvent.click(edit);
   const sheet = document.querySelector(".fixed.inset-0") as HTMLElement;
   fireEvent.click(within(sheet).getByRole("button", { name: "حفظ" }));
@@ -64,7 +64,7 @@ describe("saving a product from the desk editor", () => {
     searchMock.mockResolvedValue([dadu]);
 
     render(<ProductsPanel summary={null} onChanged={() => {}} />);
-    fireEvent.click(await screen.findByRole("button", { name: /تعديل/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^تعديل$/ }));
 
     const brand = document.getElementById("product-brand") as HTMLInputElement;
     const type = document.getElementById("product-type") as HTMLInputElement;

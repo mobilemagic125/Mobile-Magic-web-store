@@ -260,6 +260,29 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      desk_bulk_apply: {
+        Args: {
+          p_query: string
+          p_gap: string | null
+          p_skus: string[] | null
+          p_changes: Json
+        }
+        Returns: Json
+      }
+      desk_bulk_preview: {
+        Args: {
+          p_query: string
+          p_gap: string | null
+          p_skus: string[] | null
+          p_changes: Json
+          p_sample?: number
+        }
+        Returns: Json
+      }
+      desk_bulk_undo: {
+        Args: { p_batch_id: string }
+        Returns: Json
+      }
       desk_product_gaps: {
         Args: Record<PropertyKey, never>
         Returns: Json

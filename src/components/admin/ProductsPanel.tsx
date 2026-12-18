@@ -8,6 +8,9 @@ import {
   Copy,
   Package,
   Pencil,
+  CheckSquare,
+  Square,
+  Undo2,
   Plus,
   Search,
   Star,
@@ -22,6 +25,7 @@ import { useProductSearch } from "@/hooks/useProductSearch";
 import { checkProductDraft, type ProductDraft } from "@/lib/product-edit";
 import { draftFromProduct } from "@/lib/product-create";
 import NewProductPanel from "@/components/admin/NewProductPanel";
+import BulkEditPanel from "@/components/admin/BulkEditPanel";
 import {
   addProductImagesBySku,
   deleteProduct,
@@ -39,7 +43,9 @@ import {
   saveProductStock,
   searchDeskProducts,
   setProductVisibility,
+  undoBulkEdit,
   uploadProductImage,
+  type BulkScope,
   type DeskGaps,
   type DeskProduct,
   type DeskSummary,
@@ -650,11 +656,28 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
     (next: string) => {
       setGap(next);
       gapRef.current = next;
+      setSelected(new Set());
       void refresh();
     },
     [refresh],
   );
+
+  const toggleSelected = useCallback((sku: string) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(sku)) next.delete(sku);
+      else next.add(sku);
+      return next;
+    });
+  }, []);
   const [editingSku, setEditingSku] = useState<string | null>(null);
+  // A batch can run on the rows he ticked, or on everything the filter matches.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  // The batch that just ran stays reachable after its panel closes: closing a
+  // sheet must not be the same as losing the way back.
+  const [lastBatch, setLastBatch] = useState<{ id: string; changed: number } | null>(null);
+  const [undoing, setUndoing] = useState(false);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingSku, setSavingSku] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -691,6 +714,26 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
       // The list shows its own load error; the save already succeeded.
     }
   }, [refresh, onChanged]);
+
+  const undoLastBatch = useCallback(async () => {
+    if (!lastBatch?.id) return;
+    if (!window.confirm(`ترجّع ${lastBatch.changed} صف زي ما كانوا قبل الدفعة؟`)) return;
+    setUndoing(true);
+    try {
+      const result = await undoBulkEdit(lastBatch.id);
+      toast.success(
+        result.restored === 0
+          ? "مفيش صف اترجع، يمكن اتعدل بعد كده."
+          : `${result.restored} صف رجع زي ما كان.`,
+      );
+      setLastBatch(null);
+      reloadList();
+    } catch (error) {
+      toast.error(errorText(error, "تعذر ترجيع الدفعة."));
+    } finally {
+      setUndoing(false);
+    }
+  }, [lastBatch, reloadList]);
 
   const saveStock = async (product: DeskProduct) => {
     const raw = stockDrafts[product.sku];
@@ -730,6 +773,21 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
   };
 
   const editing = editingSku ? products.find((row) => row.sku === editingSku) : undefined;
+
+  const gapLabel = GAP_FILTERS.find((filter) => filter.id === gap)?.label ?? "كل المنتجات";
+  const trimmedTerm = term.trim();
+  const bulkScope: BulkScope =
+    selected.size > 0
+      ? { query: "", gap: null, skus: Array.from(selected) }
+      : { query: trimmedTerm, gap: gap === "all" ? null : gap, skus: null };
+  const bulkLabel =
+    selected.size > 0
+      ? `${selected.size} صف محدد بيدك`
+      : trimmedTerm
+        ? `كل الصفوف المطابقة لـ«${trimmedTerm}»${gap === "all" ? "" : ` والناقصة «${gapLabel}»`}`
+        : gap === "all"
+          ? "كل المنتجات"
+          : `كل الصفوف الناقصة «${gapLabel}»`;
 
   return (
     <div>
@@ -795,7 +853,10 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
         />
         <input
           value={term}
-          onChange={(e) => setTerm(e.target.value)}
+          onChange={(e) => {
+            setTerm(e.target.value);
+            setSelected(new Set());
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -823,6 +884,52 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
         </div>
       )}
 
+      {lastBatch && (
+        <div className="flex items-center gap-2 mb-3 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+          <p className="flex-1 text-[11px] font-bold text-emerald-900">
+            آخر دفعة: {lastBatch.changed} صف اتغيروا.
+          </p>
+          <button
+            type="button"
+            onClick={() => void undoLastBatch()}
+            disabled={undoing}
+            className="h-9 px-3 rounded-lg border border-emerald-300 bg-card text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+          >
+            <Undo2 size={13} /> {undoing ? "بيرجع..." : "رجّع"}
+          </button>
+        </div>
+      )}
+
+      {!loadError && products.length > 0 && (
+        <div className="flex items-center gap-2 mb-3">
+          <button
+            type="button"
+            onClick={() =>
+              setSelected(
+                products.every((row) => selected.has(row.sku))
+                  ? new Set()
+                  : new Set(products.map((row) => row.sku)),
+              )
+            }
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold"
+          >
+            {products.every((row) => selected.has(row.sku)) ? (
+              <CheckSquare size={14} />
+            ) : (
+              <Square size={14} />
+            )}
+            {products.every((row) => selected.has(row.sku)) ? "شيل التحديد" : "حدد اللي على الشاشة"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setBulkOpen(true)}
+            className="flex-1 h-9 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold"
+          >
+            تعديل جماعي{selected.size > 0 ? ` (${selected.size})` : ""}
+          </button>
+        </div>
+      )}
+
       {!loadError && !loading && products.length === 0 && (
         <div className="bg-card border border-border rounded-2xl p-8 text-center">
           <Package size={28} className="mx-auto text-muted-foreground mb-3" />
@@ -841,7 +948,12 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
           const draft = stockDrafts[product.sku];
           const dirty = draft !== undefined && draft.trim() !== String(product.stock);
           return (
-            <div key={product.sku} className="bg-card border border-border rounded-2xl p-3">
+            <div
+              key={product.sku}
+              className={`bg-card border rounded-2xl p-3 ${
+                selected.has(product.sku) ? "border-primary ring-1 ring-primary/25" : "border-border"
+              }`}
+            >
               <div className="flex items-start gap-3">
                 <img
                   src={product.image_url || PLACEHOLDER_PRODUCT_IMAGE}
@@ -872,6 +984,19 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
                     )}
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => toggleSelected(product.sku)}
+                  aria-pressed={selected.has(product.sku)}
+                  aria-label={selected.has(product.sku) ? "شيل الصف من التحديد" : "حدد الصف"}
+                  className={`w-9 h-9 rounded-lg border flex items-center justify-center flex-shrink-0 ${
+                    selected.has(product.sku)
+                      ? "border-primary text-primary bg-primary/10"
+                      : "border-border text-muted-foreground"
+                  }`}
+                >
+                  {selected.has(product.sku) ? <CheckSquare size={16} /> : <Square size={16} />}
+                </button>
               </div>
 
               <div className="flex items-center gap-2 mt-3">
@@ -948,6 +1073,19 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
             setTerm("");
             refresh("");
             onChanged();
+          }}
+        />
+      )}
+
+      {bulkOpen && (
+        <BulkEditPanel
+          scope={bulkScope}
+          scopeLabel={bulkLabel}
+          onClose={() => setBulkOpen(false)}
+          onBatch={setLastBatch}
+          onApplied={() => {
+            setSelected(new Set());
+            reloadList();
           }}
         />
       )}
