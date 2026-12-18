@@ -8,6 +8,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import type { NewProductPayload } from "@/lib/product-create";
+import { parseShipping, toItemsPayload, type OrderDraft } from "@/lib/order-edit";
 
 export interface DeskSummary {
   todayOrders: number;
@@ -590,5 +591,64 @@ export async function fetchDeskSales(): Promise<DeskSales> {
     topProducts: list<{ sku: string; name: string; quantity: number; value: number }>(
       raw.top_products,
     ).map((row) => ({ ...row, quantity: toNumber(row.quantity), value: toNumber(row.value) })),
+  };
+}
+
+/** One row of "what changed on this order", newest first. */
+export interface OrderEditRow {
+  id: number;
+  field: string;
+  old_value: string | null;
+  new_value: string | null;
+  changed_by: string | null;
+  changed_at: string;
+}
+
+export async function fetchOrderEdits(orderId: string, limit = 8): Promise<OrderEditRow[]> {
+  const { data, error } = await supabase
+    .from("order_edits")
+    .select("id,field,old_value,new_value,changed_by,changed_at")
+    .eq("order_id", orderId)
+    .order("changed_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new DeskError(friendlyError(error));
+  return (data ?? []) as OrderEditRow[];
+}
+
+export interface OrderEditResult {
+  subtotal: number;
+  shipping: number | null;
+  total: number;
+}
+
+/**
+ * Saves an edited order. One call, one transaction: the details, the lines, the
+ * stock and the trail move together, and a refusal leaves everything as it was.
+ */
+export async function saveOrderEdit(
+  orderId: string,
+  draft: OrderDraft,
+): Promise<OrderEditResult> {
+  const { data, error } = await supabase.rpc("desk_update_order", {
+    p_order_id: orderId,
+    p_name: draft.customerName.trim(),
+    p_phone: draft.customerPhone.trim(),
+    p_alt_phone: draft.altPhone.trim() || null,
+    p_governorate: draft.governorate.trim() || null,
+    p_address: draft.address.trim(),
+    p_notes: draft.notes.trim() || null,
+    p_shipping: parseShipping(draft.shipping),
+    p_items: toItemsPayload(draft),
+  });
+  if (error) throw new DeskError(friendlyError(error));
+
+  const raw = (data ?? null) as
+    | { ok?: boolean; error?: string; subtotal?: number; shipping?: number | null; total?: number }
+    | null;
+  if (!raw?.ok) throw new DeskError(raw?.error ?? RETRY);
+  return {
+    subtotal: toNumber(raw.subtotal),
+    shipping: raw.shipping === null || raw.shipping === undefined ? null : toNumber(raw.shipping),
+    total: toNumber(raw.total),
   };
 }
