@@ -33,6 +33,46 @@ export interface OrderRow {
   order_items: OrderItemRow[];
 }
 
+/** The statuses the desk offers, in the order it offers them. */
+export const ORDER_STATUSES: { id: string; label: string }[] = [
+  { id: "pending", label: "جديد" },
+  { id: "confirmed", label: "تم التأكيد" },
+  { id: "fulfilled", label: "تم التسليم" },
+  { id: "returned", label: "مرتجع" },
+  { id: "canceled", label: "ملغي" },
+];
+
+export const ORDER_STATUS_LABELS: Record<string, string> = Object.fromEntries(
+  ORDER_STATUSES.map((status) => [status.id, status.label]),
+);
+
+export function statusLabel(status: string): string {
+  return ORDER_STATUS_LABELS[status] ?? status;
+}
+
+/** Statuses where the goods are back in the shop, so the units were restocked. */
+export function statusReturnsStock(status: string): boolean {
+  return status === "canceled" || status === "returned";
+}
+
+/** What to tell him after a status change, in his words. */
+export function statusChangeMessage(reference: string, status: string): string {
+  if (status === "returned") return `الطلب ${reference} مرتجع — القطع رجعت للمخزون.`;
+  if (status === "canceled") return `الطلب ${reference} ملغي — القطع رجعت للمخزون.`;
+  return `الطلب ${reference} بقى: ${statusLabel(status)}`;
+}
+
+/** The database's refusals, in Arabic, instead of an English exception. */
+export function statusError(message: string): string {
+  if (/canceled order cannot be reopened/i.test(message)) {
+    return "الطلب الملغي ما ينفعش يرجع لحالة تانية.";
+  }
+  if (/not enough stock to reopen/i.test(message)) {
+    return "مخزون المنتجات مش كفاية لرجوع الطلب من «مرتجع».";
+  }
+  return `تعذر تحديث حالة الطلب: ${message}`;
+}
+
 export type OrderRange = "all" | "today" | "week" | "month";
 
 export const ORDER_RANGES: { id: OrderRange; label: string }[] = [

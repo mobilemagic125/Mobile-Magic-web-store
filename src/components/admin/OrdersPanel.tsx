@@ -18,6 +18,10 @@ import { customerWhatsAppLink } from "@/lib/phone";
 import {
   filterOrders,
   ORDER_RANGES,
+  ORDER_STATUSES,
+  statusChangeMessage,
+  statusError,
+  statusLabel,
   type OrderRange,
   type OrderRow,
 } from "@/lib/orders-desk";
@@ -30,17 +34,11 @@ import {
  * owner's. Nobody else, signed in or not, gets a single row.
  */
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: "جديد",
-  confirmed: "تم التأكيد",
-  fulfilled: "تم التسليم",
-  canceled: "ملغي",
-};
-
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800 border-amber-200",
   confirmed: "bg-blue-100 text-blue-800 border-blue-200",
   fulfilled: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  returned: "bg-orange-100 text-orange-800 border-orange-200",
   canceled: "bg-rose-100 text-rose-800 border-rose-200",
 };
 
@@ -103,13 +101,13 @@ const OrdersPanel = ({ onChanged }: Props) => {
     const { error } = await supabase.from("orders").update({ status }).eq("id", order.id);
     setUpdatingId(null);
     if (error) {
-      toast.error(`تعذر تحديث حالة الطلب: ${error.message}`);
+      toast.error(statusError(error.message));
       return;
     }
     setOrders((current) =>
       current.map((row) => (row.id === order.id ? { ...row, status } : row)),
     );
-    toast.success(`الطلب ${order.reference} بقى: ${STATUS_LABELS[status] ?? status}`);
+    toast.success(statusChangeMessage(order.reference, status));
     onChanged();
   };
 
@@ -168,24 +166,18 @@ const OrdersPanel = ({ onChanged }: Props) => {
 
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex flex-wrap gap-2">
-          {[
-            { value: "all", label: "الكل" },
-            { value: "pending", label: "جديد" },
-            { value: "confirmed", label: "تم التأكيد" },
-            { value: "fulfilled", label: "تم التسليم" },
-            { value: "canceled", label: "ملغي" },
-          ].map((chip) => (
+          {[{ id: "all", label: "الكل" }, ...ORDER_STATUSES].map((chip) => (
             <button
-              key={chip.value}
+              key={chip.id}
               type="button"
-              onClick={() => setStatusFilter(chip.value)}
+              onClick={() => setStatusFilter(chip.id)}
               className={`h-11 sm:h-9 px-3.5 rounded-full text-xs font-bold border transition ${
-                statusFilter === chip.value
+                statusFilter === chip.id
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"
               }`}
             >
-              {chip.label} ({counts[chip.value] ?? 0})
+              {chip.label} ({counts[chip.id] ?? 0})
             </button>
           ))}
         </div>
@@ -238,7 +230,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
                       STATUS_STYLES[order.status] ?? "bg-muted text-foreground border-border"
                     }`}
                   >
-                    {STATUS_LABELS[order.status] ?? order.status}
+                    {statusLabel(order.status)}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-price">
@@ -348,9 +340,9 @@ const OrdersPanel = ({ onChanged }: Props) => {
                     className="h-11 sm:h-9 rounded-xl border border-border bg-background px-2 text-xs font-bold"
                     aria-label={`حالة الطلب ${order.reference}`}
                   >
-                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
+                    {ORDER_STATUSES.map((status) => (
+                      <option key={status.id} value={status.id}>
+                        {status.label}
                       </option>
                     ))}
                   </select>
