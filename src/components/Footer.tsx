@@ -8,7 +8,7 @@ const Footer = () => {
   const { data: categories = [] } = useCategories();
 
   return (
-    <footer className="surface-dark text-surface-dark-foreground mt-auto border-t border-white/10 pb-24 md:pb-8">
+    <footer className="surface-dark text-surface-dark-foreground mt-auto border-t border-white/10 pb-36 md:pb-8">
       {/* Main Footer Grid */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">

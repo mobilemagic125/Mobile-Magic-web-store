@@ -122,7 +122,7 @@ const ChatBot = () => {
     <>
       {/* Unified Floating Action Dock (WhatsApp + AI Assistant) */}
       <div
-        className={`fixed ${dockBottomClass} left-3 md:left-6 z-40 ${dockVisibility} flex-col sm:flex-row items-center gap-2 sm:gap-2.5`}
+        className={`fixed ${dockBottomClass} left-3 md:left-6 z-40 ${dockVisibility} flex-row items-center gap-2 sm:gap-2.5`}
       >
         <a
           href={buildWhatsAppUrl("أهلاً Mobile Magic، محتاج مساعدة في اختيار منتج")}
