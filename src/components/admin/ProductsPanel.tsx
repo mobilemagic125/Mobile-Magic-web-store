@@ -29,6 +29,7 @@ import {
   DeskError,
   saveProductImageOrder,
   setProductCover,
+  fetchDeskGaps,
   fetchProductChanges,
   fetchProductImages,
   uploadGalleryImage,
@@ -39,6 +40,7 @@ import {
   searchDeskProducts,
   setProductVisibility,
   uploadProductImage,
+  type DeskGaps,
   type DeskProduct,
   type DeskSummary,
   type ProductChangeRow,
@@ -593,13 +595,32 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
 
 const formatDeskLoadError = (error: unknown) => errorText(error, "تعذر تحميل المنتجات.");
 
+/** The rows that still need work, and the name the database knows each by. */
+const GAP_FILTERS: { id: string; label: string; countKey: keyof DeskGaps }[] = [
+  { id: "all", label: "كل المنتجات", countKey: "total" },
+  { id: "no_image", label: "بدون صورة", countKey: "no_image" },
+  { id: "no_brand", label: "بدون ماركة", countKey: "no_brand" },
+  { id: "no_compat", label: "بدون متوافق مع", countKey: "no_compat" },
+  { id: "no_desc", label: "بدون وصف", countKey: "no_desc" },
+  { id: "price_le_1", label: "سعر ١ أو أقل", countKey: "price_le_1" },
+];
+
 interface Props {
   summary: DeskSummary | null;
   onChanged: () => void;
 }
 
 const ProductsPanel = ({ summary, onChanged }: Props) => {
-  const search = useCallback((value: string) => searchDeskProducts(value), []);
+  // The gap filter rides with the term: the chips say how many rows are missing
+  // what, and choosing one narrows the same list the search box narrows.
+  const [gap, setGap] = useState("all");
+  const [gaps, setGaps] = useState<DeskGaps | null>(null);
+  const gapRef = useRef(gap);
+  gapRef.current = gap;
+  const search = useCallback(
+    (value: string) => searchDeskProducts(value, gapRef.current === "all" ? null : gapRef.current),
+    [],
+  );
   const {
     term,
     setTerm,
@@ -612,6 +633,27 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
   } = useProductSearch<DeskProduct>(search, {
     formatError: formatDeskLoadError,
   });
+
+  const loadGaps = useCallback(async () => {
+    try {
+      setGaps(await fetchDeskGaps());
+    } catch {
+      setGaps(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGaps();
+  }, [loadGaps]);
+
+  const chooseGap = useCallback(
+    (next: string) => {
+      setGap(next);
+      gapRef.current = next;
+      void refresh();
+    },
+    [refresh],
+  );
   const [editingSku, setEditingSku] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [savingSku, setSavingSku] = useState<string | null>(null);
@@ -641,6 +683,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
   // A save has already been written by the time this runs, so the reload that
   // follows it must never throw back into the save's own error handler.
   const reloadList = useCallback(() => {
+    void loadGaps();
     try {
       refresh();
       onChanged();
@@ -716,6 +759,35 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
         منتج جديد
       </button>
 
+      <div className="flex flex-wrap gap-2 mb-3">
+        {GAP_FILTERS.map((filter) => {
+          const count = gaps ? gaps[filter.countKey] : null;
+          const active = gap === filter.id;
+          return (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => chooseGap(filter.id)}
+              aria-pressed={active}
+              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full border text-xs font-bold transition ${
+                active
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-foreground border-border"
+              }`}
+            >
+              <span>{filter.label}</span>
+              <span
+                className={`tabular-price px-1.5 rounded-full ${
+                  active ? "bg-white/20" : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {count === null ? "—" : count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="relative mb-4">
         <Search
           size={16}
@@ -754,8 +826,12 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
       {!loadError && !loading && products.length === 0 && (
         <div className="bg-card border border-border rounded-2xl p-8 text-center">
           <Package size={28} className="mx-auto text-muted-foreground mb-3" />
-          <p className="text-sm font-bold text-foreground">مفيش منتج بالاسم ده</p>
-          <p className="text-xs text-muted-foreground mt-1">جرّب كلمة أقل أو كود المنتج.</p>
+          <p className="text-sm font-bold text-foreground">
+            {gap === "all" ? "مفيش منتج بالاسم ده" : "مفيش صف ناقصه الحاجة دي"}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            {gap === "all" ? "جرّب كلمة أقل أو كود المنتج." : "يعني كل الصفوف عندها الحاجة دي."}
+          </p>
         </div>
       )}
 

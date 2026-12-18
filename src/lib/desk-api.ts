@@ -109,10 +109,39 @@ export async function fetchDeskSummary(): Promise<DeskSummary> {
   };
 }
 
-export async function searchDeskProducts(term: string, limit = 30): Promise<DeskProduct[]> {
+export interface DeskGaps {
+  total: number;
+  no_image: number;
+  no_brand: number;
+  no_compat: number;
+  no_desc: number;
+  price_le_1: number;
+}
+
+/** How many rows are missing each thing, so the list can say what is left. */
+export async function fetchDeskGaps(): Promise<DeskGaps> {
+  const { data, error } = await supabase.rpc("desk_product_gaps");
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? {}) as Record<string, unknown>;
+  return {
+    total: toNumber(raw.total),
+    no_image: toNumber(raw.no_image),
+    no_brand: toNumber(raw.no_brand),
+    no_compat: toNumber(raw.no_compat),
+    no_desc: toNumber(raw.no_desc),
+    price_le_1: toNumber(raw.price_le_1),
+  };
+}
+
+export async function searchDeskProducts(
+  term: string,
+  gap: string | null = null,
+  limit = 30,
+): Promise<DeskProduct[]> {
   const { data, error } = await supabase.rpc("search_products_admin", {
     p_query: term,
     p_limit: limit,
+    p_gap: gap,
   });
   if (error) throw new DeskError(friendlyError(error));
   return ((data ?? []) as DeskProduct[]).map((row) => ({
