@@ -84,7 +84,11 @@ export function formatWhen(value: string): string {
 }
 
 export async function fetchDeskSummary(): Promise<DeskSummary> {
-  const { data, error } = await supabase.rpc("desk_summary");
+  // A request that never answers would hold the counters at «—» for ever, so it
+  // is given a deadline and treated as a failure the retry can see.
+  const { data, error } = await supabase
+    .rpc("desk_summary")
+    .abortSignal(AbortSignal.timeout(15_000));
   if (error) throw new DeskError(friendlyError(error));
   const raw = (data ?? {}) as Record<string, unknown>;
   const { count: unpricedShipping } = await supabase

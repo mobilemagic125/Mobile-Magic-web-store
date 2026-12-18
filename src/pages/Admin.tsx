@@ -114,19 +114,48 @@ const Admin = () => {
     };
   }, []);
 
-  const loadSummary = useCallback(async () => {
+  // Numbers that were right a moment ago stay on screen when a refresh fails:
+  // `summary` is only replaced by a fresh answer, never cleared by an error.
+  const loadSummary = useCallback(async (): Promise<boolean> => {
     try {
       setSummary(await fetchDeskSummary());
       setSummaryError("");
+      return true;
     } catch (error) {
       setSummaryError(
         error instanceof DeskError ? error.message : "تعذر تحميل أرقام النهارده.",
       );
+      return false;
     }
   }, []);
 
+  // The four counters are one request. A failed or stalled one used to leave them
+  // at «—» until the owner pressed تحديث or reloaded the page, so this retries
+  // with a widening gap and asks again whenever the tab comes back.
   useEffect(() => {
-    if (sessionEmail) void loadSummary();
+    if (!sessionEmail) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const gaps = [0, 3000, 6000, 12000, 30000];
+    const attempt = async (index: number) => {
+      const ok = await loadSummary();
+      if (cancelled || ok) return;
+      const next = index + 1;
+      if (next >= gaps.length) return;
+      timer = setTimeout(() => void attempt(next), gaps[next]);
+    };
+    void attempt(0);
+    const onWake = () => {
+      if (document.visibilityState === "visible") void loadSummary();
+    };
+    document.addEventListener("visibilitychange", onWake);
+    window.addEventListener("focus", onWake);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onWake);
+      window.removeEventListener("focus", onWake);
+    };
   }, [sessionEmail, loadSummary]);
 
   const handleSignIn = async (event: React.FormEvent) => {
