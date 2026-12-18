@@ -1,19 +1,12 @@
 import { Printer, X } from "lucide-react";
 import { formatPrice, STORE_CONFIG } from "@/lib/catalog";
-import type { OrderRow } from "@/lib/orders-desk";
+import { statusLabel, type OrderRow } from "@/lib/orders-desk";
 
 /**
  * One order, big enough to pack from a phone and clean enough to print for the
  * courier. The print button hands the browser its own dialog, so the sheet can
  * go to a phone printer or be saved as a PDF and sent on WhatsApp.
  */
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: "جديد",
-  confirmed: "تم التأكيد",
-  fulfilled: "تم التسليم",
-  canceled: "ملغي",
-};
 
 const PAYMENT_LABELS: Record<string, string> = {
   cod: "دفع عند الاستلام",
@@ -90,7 +83,7 @@ const OrderDetail = ({ order, onClose }: Props) => {
             </div>
             <div>
               <span className="text-[11px] text-muted-foreground block">الحالة</span>
-              <span className="font-bold">{STATUS_LABELS[order.status] ?? order.status}</span>
+              <span className="font-bold">{statusLabel(order.status)}</span>
             </div>
             <div>
               <span className="text-[11px] text-muted-foreground block">التليفون</span>
