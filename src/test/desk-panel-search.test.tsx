@@ -35,6 +35,7 @@ const slow = vi.hoisted(() => {
 vi.mock("@/lib/desk-api", () => ({
   DeskError: class extends Error {},
   searchDeskProducts: searchMock,
+  fetchDeskGaps: vi.fn(async () => ({ total: 0, no_image: 0, no_brand: 0, no_compat: 0, no_desc: 0, price_le_1: 0 })),
   saveProductStock: vi.fn(),
   fetchProductImages: vi.fn(async () => []),
   fetchProductChanges: vi.fn(async () => []),
@@ -71,10 +72,10 @@ describe("the desk product search box", () => {
     const input = screen.getByPlaceholderText("ابحث بالاسم أو الكود أو الماركة");
 
     fireEvent.change(input, { target: { value: "M002ASK" } });
-    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("M002ASK"));
+    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("M002ASK", null));
 
     fireEvent.change(input, { target: { value: "M002ASK100" } });
-    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("M002ASK100"));
+    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("M002ASK100", null));
 
     await waitFor(() => expect(screen.getByText("منتج M002ASK100")).toBeTruthy());
 
@@ -100,7 +101,7 @@ describe("the desk product search box", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     // No waiting: pressing Enter has to search now, not when the debounce fires.
-    expect(searchMock).toHaveBeenCalledWith("M002ASK100");
+    expect(searchMock).toHaveBeenCalledWith("M002ASK100", null);
     await waitFor(() => expect(screen.getByText("منتج M002ASK100")).toBeTruthy());
   });
 });

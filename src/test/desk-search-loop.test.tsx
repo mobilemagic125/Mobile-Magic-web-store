@@ -14,12 +14,14 @@ import type { DeskProduct } from "@/lib/desk-api";
  */
 
 const searchMock = vi.hoisted(() => vi.fn());
+const gapsMock = vi.hoisted(() => vi.fn());
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@/lib/desk-api", () => ({
   DeskError: class extends Error {},
   searchDeskProducts: searchMock,
+  fetchDeskGaps: gapsMock,
   saveProductStock: vi.fn(),
   fetchProductImages: vi.fn(async () => []),
   fetchProductChanges: vi.fn(async () => []),
@@ -58,6 +60,15 @@ describe("the desk's product list", () => {
   beforeEach(() => {
     searchMock.mockReset();
     searchMock.mockResolvedValue([dadu]);
+    gapsMock.mockReset();
+    gapsMock.mockResolvedValue({
+      total: 2314,
+      no_image: 473,
+      no_brand: 228,
+      no_compat: 538,
+      no_desc: 0,
+      price_le_1: 0,
+    });
   });
 
   it("searches once when it opens and then makes no further calls on its own", async () => {
@@ -67,7 +78,22 @@ describe("the desk's product list", () => {
     await quiet(1200);
 
     expect(searchMock).toHaveBeenCalledTimes(1);
-    expect(searchMock).toHaveBeenCalledWith("");
+    expect(searchMock).toHaveBeenCalledWith("", null);
+  });
+
+  it("shows how many rows are missing each thing, and narrows the list to them", async () => {
+    render(<ProductsPanel summary={null} onChanged={() => {}} />);
+    await waitFor(() => expect(gapsMock).toHaveBeenCalled());
+
+    expect(await screen.findByText("بدون صورة")).toBeTruthy();
+    expect(screen.getByText("473")).toBeTruthy();
+    expect(screen.getByText("228")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("بدون ماركة"));
+    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("", "no_brand"));
+
+    fireEvent.click(screen.getByText("كل المنتجات"));
+    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("", null));
   });
 
   it("still searches for what is typed, and shows the answer", async () => {
@@ -77,7 +103,7 @@ describe("the desk's product list", () => {
     const box = screen.getByPlaceholderText("ابحث بالاسم أو الكود أو الماركة");
     fireEvent.change(box, { target: { value: "M002DADU1" } });
 
-    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("M002DADU1"));
+    await waitFor(() => expect(searchMock).toHaveBeenCalledWith("M002DADU1", null));
     expect(await screen.findByText("جراب DADU")).toBeTruthy();
 
     await quiet(1200);

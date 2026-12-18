@@ -260,6 +260,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      desk_product_gaps: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       home_bestsellers: {
         Args: { p_limit?: number }
         Returns: Json
@@ -282,12 +286,13 @@ export type Database = {
         Returns: Json
       }
       search_products_admin: {
-        Args: { p_query: string; p_limit?: number }
+        Args: { p_query: string; p_limit?: number; p_gap?: string | null }
         Returns: {
           sku: string
           name_ar: string | null
           brand: string | null
           product_type: string | null
+          compatibility: string | null
           category_slug: string | null
           stock: number
           price_egp: number | null
