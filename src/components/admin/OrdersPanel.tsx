@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   MessageCircle,
+  Pencil,
   Phone,
   Printer,
   RefreshCw,
@@ -15,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPrice } from "@/lib/catalog";
 import { toast } from "sonner";
 import OrderDetail from "@/components/admin/OrderDetail";
+import OrderEditSheet from "@/components/admin/OrderEditSheet";
 import { customerWhatsAppLink } from "@/lib/phone";
 import { downloadCourierCsv, shippableOrders } from "@/lib/courier-export";
 import {
@@ -70,6 +72,7 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
   const [term, setTerm] = useState("");
   const [range, setRange] = useState<OrderRange>("all");
   const [openOrder, setOpenOrder] = useState<OrderRow | null>(null);
+  const [editingOrder, setEditingOrder] = useState<OrderRow | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
@@ -375,6 +378,16 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
                     <Printer size={13} />
                     تفاصيل وطباعة
                   </button>
+                  {order.status !== "canceled" && order.status !== "returned" && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingOrder(order)}
+                      className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold"
+                    >
+                      <Pencil size={13} />
+                      تعديل
+                    </button>
+                  )}
                   <BadgeCheck size={16} className="text-muted-foreground" />
                   <select
                     value={order.status}
@@ -398,6 +411,17 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
 
       {openOrder && (
         <OrderDetail order={openOrder} onClose={() => setOpenOrder(null)} />
+      )}
+
+      {editingOrder && (
+        <OrderEditSheet
+          order={editingOrder}
+          onClose={() => setEditingOrder(null)}
+          onSaved={() => {
+            void loadOrders();
+            onChanged();
+          }}
+        />
       )}
 
       {orders.length > 0 && (
