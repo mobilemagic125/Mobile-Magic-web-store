@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   CheckCircle2,
+  Download,
   MessageCircle,
   Phone,
   Printer,
@@ -15,6 +16,7 @@ import { formatPrice } from "@/lib/catalog";
 import { toast } from "sonner";
 import OrderDetail from "@/components/admin/OrderDetail";
 import { customerWhatsAppLink } from "@/lib/phone";
+import { downloadCourierCsv, shippableOrders } from "@/lib/courier-export";
 import {
   filterOrders,
   ORDER_RANGES,
@@ -111,6 +113,22 @@ const OrdersPanel = ({ onChanged }: Props) => {
     onChanged();
   };
 
+  // The sheet he hands the courier: whatever is on screen right now, minus the
+  // orders that never travel.
+  const exportForCourier = () => {
+    const rows = shippableOrders(filtered);
+    if (rows.length === 0) {
+      toast.error("مفيش طلبات تتصدّر من اللي على الشاشة. الملغي والمرتجع مش بيتصدّروا.");
+      return;
+    }
+    const skipped = filtered.length - rows.length;
+    const filename = downloadCourierCsv(rows);
+    toast.success(
+      `اتصدّر ${rows.length} طلب في ${filename}` +
+        (skipped > 0 ? ` — و${skipped} ملغي/مرتجع اتشالوا.` : ""),
+    );
+  };
+
   const filtered = useMemo(
     () => filterOrders(orders, { term, range, status: statusFilter }),
     [orders, term, range, statusFilter],
@@ -181,16 +199,30 @@ const OrdersPanel = ({ onChanged }: Props) => {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => void loadOrders()}
-          disabled={loading}
-          className="inline-flex flex-shrink-0 items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          تحديث
-        </button>
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={exportForCourier}
+            className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl bg-foreground text-background text-xs font-bold"
+          >
+            <Download size={14} />
+            تصدير للشحن
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadOrders()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            تحديث
+          </button>
+        </div>
       </div>
+
+      <p className="text-[11px] text-muted-foreground mb-3">
+        التصدير بياخد الطلبات اللي على الشاشة بعد الفلتر والبحث، من غير الملغي والمرتجع.
+      </p>
 
       {loadError && (
         <div className="bg-destructive/10 border border-destructive/25 rounded-2xl p-4 text-sm font-bold text-destructive mb-4">
