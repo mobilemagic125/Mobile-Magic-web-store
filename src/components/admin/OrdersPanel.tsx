@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BadgeCheck,
   CheckCircle2,
+  Download,
   MessageCircle,
   Phone,
   Printer,
@@ -15,9 +16,14 @@ import { formatPrice } from "@/lib/catalog";
 import { toast } from "sonner";
 import OrderDetail from "@/components/admin/OrderDetail";
 import { customerWhatsAppLink } from "@/lib/phone";
+import { downloadCourierCsv, shippableOrders } from "@/lib/courier-export";
 import {
   filterOrders,
   ORDER_RANGES,
+  ORDER_STATUSES,
+  statusChangeMessage,
+  statusError,
+  statusLabel,
   type OrderRange,
   type OrderRow,
 } from "@/lib/orders-desk";
@@ -30,17 +36,11 @@ import {
  * owner's. Nobody else, signed in or not, gets a single row.
  */
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: "جديد",
-  confirmed: "تم التأكيد",
-  fulfilled: "تم التسليم",
-  canceled: "ملغي",
-};
-
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800 border-amber-200",
   confirmed: "bg-blue-100 text-blue-800 border-blue-200",
   fulfilled: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  returned: "bg-orange-100 text-orange-800 border-orange-200",
   canceled: "bg-rose-100 text-rose-800 border-rose-200",
 };
 
@@ -103,14 +103,30 @@ const OrdersPanel = ({ onChanged }: Props) => {
     const { error } = await supabase.from("orders").update({ status }).eq("id", order.id);
     setUpdatingId(null);
     if (error) {
-      toast.error(`تعذر تحديث حالة الطلب: ${error.message}`);
+      toast.error(statusError(error.message));
       return;
     }
     setOrders((current) =>
       current.map((row) => (row.id === order.id ? { ...row, status } : row)),
     );
-    toast.success(`الطلب ${order.reference} بقى: ${STATUS_LABELS[status] ?? status}`);
+    toast.success(statusChangeMessage(order.reference, status));
     onChanged();
+  };
+
+  // The sheet he hands the courier: whatever is on screen right now, minus the
+  // orders that never travel.
+  const exportForCourier = () => {
+    const rows = shippableOrders(filtered);
+    if (rows.length === 0) {
+      toast.error("مفيش طلبات تتصدّر من اللي على الشاشة. الملغي والمرتجع مش بيتصدّروا.");
+      return;
+    }
+    const skipped = filtered.length - rows.length;
+    const filename = downloadCourierCsv(rows);
+    toast.success(
+      `اتصدّر ${rows.length} طلب في ${filename}` +
+        (skipped > 0 ? ` — و${skipped} ملغي/مرتجع اتشالوا.` : ""),
+    );
   };
 
   const filtered = useMemo(
@@ -168,37 +184,45 @@ const OrdersPanel = ({ onChanged }: Props) => {
 
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex flex-wrap gap-2">
-          {[
-            { value: "all", label: "الكل" },
-            { value: "pending", label: "جديد" },
-            { value: "confirmed", label: "تم التأكيد" },
-            { value: "fulfilled", label: "تم التسليم" },
-            { value: "canceled", label: "ملغي" },
-          ].map((chip) => (
+          {[{ id: "all", label: "الكل" }, ...ORDER_STATUSES].map((chip) => (
             <button
-              key={chip.value}
+              key={chip.id}
               type="button"
-              onClick={() => setStatusFilter(chip.value)}
+              onClick={() => setStatusFilter(chip.id)}
               className={`h-11 sm:h-9 px-3.5 rounded-full text-xs font-bold border transition ${
-                statusFilter === chip.value
+                statusFilter === chip.id
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-card text-foreground border-border"
               }`}
             >
-              {chip.label} ({counts[chip.value] ?? 0})
+              {chip.label} ({counts[chip.id] ?? 0})
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => void loadOrders()}
-          disabled={loading}
-          className="inline-flex flex-shrink-0 items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
-        >
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          تحديث
-        </button>
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={exportForCourier}
+            className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl bg-foreground text-background text-xs font-bold"
+          >
+            <Download size={14} />
+            تصدير للشحن
+          </button>
+          <button
+            type="button"
+            onClick={() => void loadOrders()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            تحديث
+          </button>
+        </div>
       </div>
+
+      <p className="text-[11px] text-muted-foreground mb-3">
+        التصدير بياخد الطلبات اللي على الشاشة بعد الفلتر والبحث، من غير الملغي والمرتجع.
+      </p>
 
       {loadError && (
         <div className="bg-destructive/10 border border-destructive/25 rounded-2xl p-4 text-sm font-bold text-destructive mb-4">
@@ -238,7 +262,7 @@ const OrdersPanel = ({ onChanged }: Props) => {
                       STATUS_STYLES[order.status] ?? "bg-muted text-foreground border-border"
                     }`}
                   >
-                    {STATUS_LABELS[order.status] ?? order.status}
+                    {statusLabel(order.status)}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-price">
@@ -348,9 +372,9 @@ const OrdersPanel = ({ onChanged }: Props) => {
                     className="h-11 sm:h-9 rounded-xl border border-border bg-background px-2 text-xs font-bold"
                     aria-label={`حالة الطلب ${order.reference}`}
                   >
-                    {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
+                    {ORDER_STATUSES.map((status) => (
+                      <option key={status.id} value={status.id}>
+                        {status.label}
                       </option>
                     ))}
                   </select>

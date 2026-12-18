@@ -100,7 +100,7 @@ export async function fetchDeskSummary(): Promise<DeskSummary> {
     .from("orders")
     .select("id", { count: "exact", head: true })
     .is("shipping_egp", null)
-    .neq("status", "canceled");
+    .not("status", "in", "(canceled,returned)");
   return {
     todayOrders: toNumber(raw.today_orders),
     todayValue: toNumber(raw.today_value),

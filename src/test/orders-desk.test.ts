@@ -2,8 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   filterOrders,
   orderMatches,
+  ORDER_STATUSES,
   phoneMatches,
   rangeStart,
+  statusChangeMessage,
+  statusError,
+  statusLabel,
+  statusReturnsStock,
   type OrderRow,
 } from "@/lib/orders-desk";
 
@@ -75,5 +80,41 @@ describe("finding an order in the desk", () => {
     expect(
       filterOrders(orders, { term: "MM-1001", range: "month", status: "all", now }).map((o) => o.id),
     ).toEqual(["a", "b"]);
+  });
+});
+
+describe("order statuses", () => {
+  it("offers the return status between delivered and cancelled", () => {
+    expect(ORDER_STATUSES.map((status) => status.id)).toEqual([
+      "pending",
+      "confirmed",
+      "fulfilled",
+      "returned",
+      "canceled",
+    ]);
+  });
+
+  it("names every status in Arabic", () => {
+    expect(statusLabel("returned")).toBe("مرتجع");
+    expect(statusLabel("fulfilled")).toBe("تم التسليم");
+    expect(statusLabel("something-else")).toBe("something-else");
+  });
+
+  it("knows which statuses put the units back on the shelf", () => {
+    expect(statusReturnsStock("returned")).toBe(true);
+    expect(statusReturnsStock("canceled")).toBe(true);
+    expect(statusReturnsStock("fulfilled")).toBe(false);
+  });
+
+  it("says the stock came back when an order is returned or cancelled", () => {
+    expect(statusChangeMessage("MM-481322", "returned")).toContain("رجعت للمخزون");
+    expect(statusChangeMessage("MM-481322", "canceled")).toContain("رجعت للمخزون");
+    expect(statusChangeMessage("MM-481322", "confirmed")).toBe("الطلب MM-481322 بقى: تم التأكيد");
+  });
+
+  it("turns the database's refusals into Arabic", () => {
+    expect(statusError("a canceled order cannot be reopened")).toContain("الطلب الملغي");
+    expect(statusError("not enough stock to reopen a returned order")).toContain("مرتجع");
+    expect(statusError("boom")).toContain("boom");
   });
 });
