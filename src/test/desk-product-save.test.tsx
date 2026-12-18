@@ -48,6 +48,7 @@ const dadu = {
   price_egp: 250,
   image_url: "",
   description_ar: "جراب محفظة",
+  compatibility: "iPhone 15 Pro",
 } as unknown as DeskProduct;
 
 async function openEditorAndSave() {
@@ -59,6 +60,35 @@ async function openEditorAndSave() {
 }
 
 describe("saving a product from the desk editor", () => {
+  it("saves the brand, the type and the compatibility from the edit sheet", async () => {
+    searchMock.mockResolvedValue([dadu]);
+
+    render(<ProductsPanel summary={null} onChanged={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /تعديل/ }));
+
+    const brand = document.getElementById("product-brand") as HTMLInputElement;
+    const type = document.getElementById("product-type") as HTMLInputElement;
+    const compatibility = document.getElementById("product-compatibility") as HTMLInputElement;
+    expect(brand.value).toBe("DADU");
+    expect(type.value).toBe("جراب");
+    expect(compatibility.value).toBe("iPhone 15 Pro");
+
+    fireEvent.change(brand, { target: { value: "Dadu" } });
+    fireEvent.change(compatibility, { target: { value: "iPhone 15 Pro / 15 Pro Max" } });
+
+    const sheet = document.querySelector(".fixed.inset-0") as HTMLElement;
+    fireEvent.click(within(sheet).getByRole("button", { name: "حفظ" }));
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(1));
+    expect(saveMock.mock.calls[0][1]).toMatchObject({
+      name_ar: "جراب DADU",
+      brand: "Dadu",
+      product_type: "جراب",
+      compatibility: "iPhone 15 Pro / 15 Pro Max",
+      price_egp: 250,
+    });
+  });
+
   beforeEach(() => {
     toastSuccess.mockReset();
     toastError.mockReset();

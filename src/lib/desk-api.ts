@@ -26,6 +26,7 @@ export interface DeskProduct {
   name_ar: string | null;
   brand: string | null;
   product_type: string | null;
+  compatibility: string | null;
   category_slug: string | null;
   stock: number;
   price_egp: number | null;
@@ -145,7 +146,15 @@ export async function saveProductStock(sku: string, stock: number): Promise<void
 
 export async function saveProductDetails(
   sku: string,
-  patch: { name_ar: string; price_egp: number; description_ar: string | null; image_url: string | null },
+  patch: {
+    name_ar: string;
+    brand: string | null;
+    product_type: string | null;
+    compatibility: string | null;
+    price_egp: number;
+    description_ar: string | null;
+    image_url: string | null;
+  },
 ): Promise<void> {
   const { data, error } = await supabase
     .from("products")
