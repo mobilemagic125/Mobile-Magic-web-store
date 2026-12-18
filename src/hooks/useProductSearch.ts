@@ -33,25 +33,34 @@ export function useProductSearch<T>(
   const [error, setError] = useState("");
   const latestRequest = useRef(0);
 
-  const run = useCallback(
-    async (searchTerm: string) => {
-      const request = ++latestRequest.current;
-      setLoading(true);
-      setError("");
-      try {
-        const result = await search(searchTerm);
-        if (request !== latestRequest.current) return;
-        setRows(result);
-      } catch (failure) {
-        if (request !== latestRequest.current) return;
-        setError(formatError(failure));
-        setRows([]);
-      } finally {
-        if (request === latestRequest.current) setLoading(false);
-      }
-    },
-    [search, formatError],
-  );
+  // The search and the formatter live in refs so `run` never changes identity.
+  // A caller that passes an inline `formatError` used to make `run` new on every
+  // render; the effect below depends on `run`, so every render re-armed the
+  // timer, and every answer re-rendered: the desk searched itself in a loop,
+  // about twice a second, for as long as the panel was open.
+  const searchRef = useRef(search);
+  const formatErrorRef = useRef(formatError);
+  const termRef = useRef(term);
+  searchRef.current = search;
+  formatErrorRef.current = formatError;
+  termRef.current = term;
+
+  const run = useCallback(async (searchTerm: string) => {
+    const request = ++latestRequest.current;
+    setLoading(true);
+    setError("");
+    try {
+      const result = await searchRef.current(searchTerm);
+      if (request !== latestRequest.current) return;
+      setRows(result);
+    } catch (failure) {
+      if (request !== latestRequest.current) return;
+      setError(formatErrorRef.current(failure));
+      setRows([]);
+    } finally {
+      if (request === latestRequest.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => void run(term), delayMs);
@@ -59,8 +68,8 @@ export function useProductSearch<T>(
   }, [term, run, delayMs]);
 
   const runNow = useCallback(() => {
-    void run(term);
-  }, [run, term]);
+    void run(termRef.current);
+  }, [run]);
 
   /**
    * Reloads the list now, for the term in the box or for the one you pass.
@@ -70,9 +79,9 @@ export function useProductSearch<T>(
   const refresh = useCallback(
     (nextTerm?: string) => {
       if (nextTerm !== undefined) setTerm(nextTerm);
-      void run(nextTerm ?? term);
+      void run(nextTerm ?? termRef.current);
     },
-    [run, term],
+    [run],
   );
 
   const patchRows = useCallback((update: (current: T[]) => T[]) => {

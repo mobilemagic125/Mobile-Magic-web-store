@@ -548,6 +548,8 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
   );
 };
 
+const formatDeskLoadError = (error: unknown) => errorText(error, "تعذر تحميل المنتجات.");
+
 interface Props {
   summary: DeskSummary | null;
   onChanged: () => void;
@@ -565,7 +567,7 @@ const ProductsPanel = ({ summary, onChanged }: Props) => {
     refresh,
     patchRows,
   } = useProductSearch<DeskProduct>(search, {
-    formatError: (error) => errorText(error, "تعذر تحميل المنتجات."),
+    formatError: formatDeskLoadError,
   });
   const [editingSku, setEditingSku] = useState<string | null>(null);
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
