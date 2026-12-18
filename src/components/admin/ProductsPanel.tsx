@@ -74,6 +74,9 @@ interface EditorProps {
 const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
   const [draft, setDraft] = useState<ProductDraft>({
     name: product.name_ar ?? "",
+    brand: product.brand ?? "",
+    productType: product.product_type ?? "",
+    compatibility: product.compatibility ?? "",
     price: product.price_egp != null ? String(product.price_egp) : "",
     description: product.description_ar ?? "",
     imageUrl: product.image_url ?? "",
@@ -331,6 +334,46 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
               className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
             />
             {errors.name && <p className="text-xs font-bold text-destructive mt-1">{errors.name}</p>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="product-brand" className="block text-sm font-bold mb-1.5">
+                الماركة
+              </label>
+              <input
+                id="product-brand"
+                value={draft.brand}
+                onChange={(e) => setDraft({ ...draft, brand: e.target.value })}
+                placeholder="Apple، Anker..."
+                className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              />
+            </div>
+            <div>
+              <label htmlFor="product-type" className="block text-sm font-bold mb-1.5">
+                النوع
+              </label>
+              <input
+                id="product-type"
+                value={draft.productType}
+                onChange={(e) => setDraft({ ...draft, productType: e.target.value })}
+                placeholder="جراب، كابل..."
+                className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="product-compatibility" className="block text-sm font-bold mb-1.5">
+              متوافق مع
+            </label>
+            <input
+              id="product-compatibility"
+              value={draft.compatibility}
+              onChange={(e) => setDraft({ ...draft, compatibility: e.target.value })}
+              placeholder="iPhone 13"
+              className="w-full min-h-[46px] border border-border rounded-xl px-3 bg-background outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            />
           </div>
 
           <div>

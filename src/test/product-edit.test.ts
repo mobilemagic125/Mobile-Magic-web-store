@@ -33,21 +33,55 @@ describe("isImageUrl", () => {
 });
 
 describe("checkProductDraft", () => {
-  const base = { name: "شاحن أنكر", price: "350", description: "", imageUrl: "" };
+  const base = {
+    name: "شاحن أنكر",
+    brand: "",
+    productType: "",
+    compatibility: "",
+    price: "350",
+    description: "",
+    imageUrl: "",
+  };
 
   it("returns the row the desk will save", () => {
     const result = checkProductDraft({ ...base, description: " أصلي ", imageUrl: " " });
     expect(result.errors).toEqual({});
     expect(result.value).toEqual({
       name_ar: "شاحن أنكر",
+      brand: null,
+      product_type: null,
+      compatibility: null,
       price_egp: 350,
       description_ar: "أصلي",
       image_url: null,
     });
   });
 
+  it("carries the brand, the type and the compatibility into the row", () => {
+    const result = checkProductDraft({
+      ...base,
+      brand: " Anker ",
+      productType: "شاحن",
+      compatibility: " iPhone 15 ",
+    });
+    expect(result.errors).toEqual({});
+    expect(result.value).toMatchObject({
+      brand: "Anker",
+      product_type: "شاحن",
+      compatibility: "iPhone 15",
+    });
+  });
+
   it("reports every problem at once", () => {
-    const result = checkProductDraft({ name: " ", price: "abc", description: "", imageUrl: "x" });
+    const result = checkProductDraft({
+      name: " ",
+      brand: "",
+      productType: "",
+      compatibility: "",
+      price: "abc",
+      description: "",
+      imageUrl: "x",
+    });
     expect(result.value).toBeNull();
     expect(Object.keys(result.errors).sort()).toEqual(["imageUrl", "name", "price"]);
   });
