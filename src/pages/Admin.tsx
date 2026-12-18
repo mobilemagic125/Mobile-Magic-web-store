@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   BarChart3,
+  BellOff,
+  BellRing,
   ClipboardList,
   FolderTree,
   LogOut,
@@ -13,7 +15,10 @@ import {
   Truck,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { formatPrice } from "@/lib/catalog";
+import { newOrderMessage, playNewOrderChime, setSoundEnabled, soundEnabled } from "@/lib/order-alerts";
+import { useNewOrderAlerts } from "@/hooks/useNewOrderAlerts";
 import SEO from "@/components/SEO";
 import CategoriesPanel from "@/components/admin/CategoriesPanel";
 import OrdersPanel from "@/components/admin/OrdersPanel";
@@ -97,6 +102,12 @@ const Admin = () => {
   const [tab, setTab] = useState<Tab>("orders");
   const [summary, setSummary] = useState<DeskSummary | null>(null);
   const [summaryError, setSummaryError] = useState("");
+  /** Orders that arrived while he was looking at another tab. */
+  const [newOrders, setNewOrders] = useState(0);
+  const [ordersRefresh, setOrdersRefresh] = useState(0);
+  const [sound, setSound] = useState(() => soundEnabled());
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
 
   useEffect(() => {
     let active = true;
@@ -157,6 +168,26 @@ const Admin = () => {
       window.removeEventListener("focus", onWake);
     };
   }, [sessionEmail, loadSummary]);
+
+  // An order that arrives while the desk is open says so: a toast, a chime if he
+  // wants one, and a count on الطلبات until he looks.
+  useNewOrderAlerts({
+    enabled: Boolean(sessionEmail),
+    onNewOrder: (order) => {
+      setNewOrders((count) => count + 1);
+      setOrdersRefresh((count) => count + 1);
+      toast.success(newOrderMessage(order), { duration: 12_000 });
+      if (soundRef.current) playNewOrderChime();
+      void loadSummary();
+    },
+  });
+
+  const toggleSound = () => {
+    const next = !sound;
+    setSound(next);
+    setSoundEnabled(next);
+    if (next) playNewOrderChime();
+  };
 
   const handleSignIn = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -280,6 +311,16 @@ const Admin = () => {
             </Link>
             <button
               type="button"
+              onClick={toggleSound}
+              aria-pressed={sound}
+              title={sound ? "صوت التنبيه شغال" : "صوت التنبيه مقفول"}
+              className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-3 rounded-xl border border-border bg-card text-sm font-bold"
+            >
+              {sound ? <BellRing size={15} /> : <BellOff size={15} />}
+              {sound ? "الصوت شغال" : "الصوت مقفول"}
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 void loadSummary();
               }}
@@ -306,7 +347,10 @@ const Admin = () => {
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                if (id === "orders") setNewOrders(0);
+              }}
               className={`inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-sm font-bold border transition ${
                 tab === id
                   ? "bg-primary text-primary-foreground border-primary"
@@ -315,6 +359,11 @@ const Admin = () => {
             >
               <Icon size={15} />
               {label}
+              {id === "orders" && newOrders > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-destructive text-white text-[11px] font-bold flex items-center justify-center">
+                  {newOrders}
+                </span>
+              )}
             </button>
           ))}
           <span className="hidden sm:block flex-1" />
@@ -323,7 +372,12 @@ const Admin = () => {
           </span>
         </div>
 
-        {tab === "orders" && <OrdersPanel onChanged={() => void loadSummary()} />}
+        {tab === "orders" && (
+          <OrdersPanel
+            refreshSignal={ordersRefresh}
+            onChanged={() => void loadSummary()}
+          />
+        )}
         {tab === "products" && (
           <ProductsPanel summary={summary} onChanged={() => void loadSummary()} />
         )}

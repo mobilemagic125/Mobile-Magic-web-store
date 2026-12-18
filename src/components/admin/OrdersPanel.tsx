@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
   CheckCircle2,
@@ -58,9 +58,11 @@ function formatWhen(value: string): string {
 
 interface Props {
   onChanged: () => void;
+  /** Bumped by the desk when an order arrives, so the list reloads itself. */
+  refreshSignal?: number;
 }
 
-const OrdersPanel = ({ onChanged }: Props) => {
+const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -97,6 +99,15 @@ const OrdersPanel = ({ onChanged }: Props) => {
   useEffect(() => {
     void loadOrders();
   }, [loadOrders]);
+
+  // The first load above is the mount; this only reloads when the desk says an
+  // order came in.
+  const lastSignal = useRef(refreshSignal);
+  useEffect(() => {
+    if (refreshSignal === undefined || refreshSignal === lastSignal.current) return;
+    lastSignal.current = refreshSignal;
+    void loadOrders();
+  }, [refreshSignal, loadOrders]);
 
   const changeStatus = async (order: OrderRow, status: string) => {
     setUpdatingId(order.id);
