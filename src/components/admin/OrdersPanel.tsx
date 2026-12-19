@@ -87,6 +87,9 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
   const [editingOrder, setEditingOrder] = useState<OrderRow | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [stockBusyId, setStockBusyId] = useState<string | null>(null);
+  // A stock move waits for one more tap, inside the card, so a thumb on a
+  // scrolling list cannot put units on the shelf by accident.
+  const [confirming, setConfirming] = useState<{ id: string; action: "back" | "out" } | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -158,9 +161,7 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
   // The pieces came back in his hand and he has checked them: put them on the
   // shelf, once, and say exactly what moved.
   const putReturnBack = async (order: OrderRow) => {
-    const units = orderUnits(order);
-    const lines = order.order_items.length;
-    if (!window.confirm(`هترجع ${units} قطعة (${lines} صنف) للمخزون؟`)) return;
+    setConfirming(null);
     setStockBusyId(order.id);
     try {
       const result = await putReturnBackInStock(order.id);
@@ -177,8 +178,7 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
   };
 
   const takeReturnOut = async (order: OrderRow) => {
-    const units = orderUnits(order);
-    if (!window.confirm(`هتشيل ${units} قطعة من المخزون تاني؟`)) return;
+    setConfirming(null);
     setStockBusyId(order.id);
     try {
       const result = await takeReturnStockOutAgain(order.id);
@@ -356,33 +356,83 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
                   <p className="text-xs font-bold text-amber-900">
                     القطع لسه مرجعتش للمخزون. لما تكون في إيدك ومتأكد إنها سليمة، رجّعها من هنا.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => void putReturnBack(order)}
-                    disabled={stockBusyId === order.id}
-                    className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl bg-amber-600 text-white text-xs font-bold disabled:opacity-60"
-                  >
-                    <PackageCheck size={14} />
-                    رجّع القطع للمخزون
-                  </button>
+                  {confirming?.id === order.id && confirming.action === "back" ? (
+                    <>
+                      <p className="text-xs font-bold text-amber-900">
+                        هترجع {orderUnits(order)} قطعة ({order.order_items.length} صنف) للمخزون؟
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void putReturnBack(order)}
+                          disabled={stockBusyId === order.id}
+                          className="inline-flex items-center gap-1.5 h-11 px-3 rounded-xl bg-amber-600 text-white text-xs font-bold disabled:opacity-60"
+                        >
+                          <PackageCheck size={14} />
+                          أيوه، رجّعها
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirming(null)}
+                          className="inline-flex items-center h-11 px-3 rounded-xl border border-amber-300 bg-card text-xs font-bold text-amber-900"
+                        >
+                          إلغاء
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirming({ id: order.id, action: "back" })}
+                      disabled={stockBusyId === order.id}
+                      className="inline-flex items-center gap-1.5 h-11 px-3 rounded-xl bg-amber-600 text-white text-xs font-bold disabled:opacity-60"
+                    >
+                      <PackageCheck size={14} />
+                      رجّع القطع للمخزون
+                    </button>
+                  )}
                 </div>
               )}
 
               {returnStockIsBack(order) && (
-                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 space-y-2">
                   <p className="text-xs font-bold text-emerald-900">
                     القطع رجعت للمخزون
                     {order.stock_back_at ? ` — ${formatWhen(order.stock_back_at)}` : ""}.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => void takeReturnOut(order)}
-                    disabled={stockBusyId === order.id}
-                    className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-emerald-300 bg-card text-xs font-bold text-emerald-900 disabled:opacity-60"
-                  >
-                    <Undo2 size={13} />
-                    تراجع
-                  </button>
+                  {confirming?.id === order.id && confirming.action === "out" ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-emerald-900">
+                        هتشيل {orderUnits(order)} قطعة من المخزون تاني؟
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void takeReturnOut(order)}
+                        disabled={stockBusyId === order.id}
+                        className="inline-flex items-center gap-1.5 h-11 px-3 rounded-xl bg-emerald-700 text-white text-xs font-bold disabled:opacity-60"
+                      >
+                        <Undo2 size={13} />
+                        أيوه، شيلها
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirming(null)}
+                        className="inline-flex items-center h-11 px-3 rounded-xl border border-emerald-300 bg-card text-xs font-bold text-emerald-900"
+                      >
+                        إلغاء
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirming({ id: order.id, action: "out" })}
+                      disabled={stockBusyId === order.id}
+                      className="inline-flex items-center gap-1.5 h-11 px-3 rounded-xl border border-emerald-300 bg-card text-xs font-bold text-emerald-900 disabled:opacity-60"
+                    >
+                      <Undo2 size={13} />
+                      تراجع
+                    </button>
+                  )}
                 </div>
               )}
 
