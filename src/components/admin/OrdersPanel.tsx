@@ -4,12 +4,14 @@ import {
   CheckCircle2,
   Download,
   MessageCircle,
+  PackageCheck,
   Pencil,
   Phone,
   Printer,
   RefreshCw,
   Search,
   ShieldAlert,
+  Undo2,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,11 +20,21 @@ import { toast } from "sonner";
 import OrderDetail from "@/components/admin/OrderDetail";
 import OrderEditSheet from "@/components/admin/OrderEditSheet";
 import { customerWhatsAppLink } from "@/lib/phone";
+import {
+  DeskError,
+  putReturnBackInStock,
+  takeReturnStockOutAgain,
+} from "@/lib/desk-api";
 import { downloadCourierCsv, shippableOrders } from "@/lib/courier-export";
 import {
   filterOrders,
   ORDER_RANGES,
   ORDER_STATUSES,
+  orderUnits,
+  returnStockDoneMessage,
+  returnStockIsBack,
+  returnStockUndoneMessage,
+  returnWaitsForStock,
   statusChangeMessage,
   statusError,
   statusLabel,
@@ -74,6 +86,7 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
   const [openOrder, setOpenOrder] = useState<OrderRow | null>(null);
   const [editingOrder, setEditingOrder] = useState<OrderRow | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [stockBusyId, setStockBusyId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -81,7 +94,7 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
     const { data, error } = await supabase
       .from("orders")
       .select(
-        "id,reference,status,payment_method,customer_name,customer_phone,alt_phone,governorate,address,notes,subtotal_egp,shipping_egp,total_egp,created_at,order_items(id,sku,name_snapshot,quantity,unit_price_egp)",
+        "id,reference,status,payment_method,customer_name,customer_phone,alt_phone,governorate,address,notes,subtotal_egp,shipping_egp,total_egp,created_at,stock_restored,stock_back_at,order_items(id,sku,name_snapshot,quantity,unit_price_egp)",
       )
       .order("created_at", { ascending: false })
       .limit(200);
@@ -120,11 +133,65 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
       toast.error(statusError(error.message));
       return;
     }
+    // Leaving a return that had its pieces put back takes them off the shelf
+    // again, so the card stops saying they are in stock.
+    const stockLeaves = order.status === "returned" && status !== "returned" && order.stock_restored;
     setOrders((current) =>
-      current.map((row) => (row.id === order.id ? { ...row, status } : row)),
+      current.map((row) =>
+        row.id === order.id
+          ? {
+              ...row,
+              status,
+              stock_restored: stockLeaves ? false : row.stock_restored,
+              stock_back_at: stockLeaves ? null : row.stock_back_at,
+            }
+          : row,
+      ),
     );
-    toast.success(statusChangeMessage(order.reference, status));
+    toast.success(
+      statusChangeMessage(order.reference, status) +
+        (stockLeaves ? " والقطع اتشالت من المخزون تاني." : ""),
+    );
     onChanged();
+  };
+
+  // The pieces came back in his hand and he has checked them: put them on the
+  // shelf, once, and say exactly what moved.
+  const putReturnBack = async (order: OrderRow) => {
+    const units = orderUnits(order);
+    const lines = order.order_items.length;
+    if (!window.confirm(`هترجع ${units} قطعة (${lines} صنف) للمخزون؟`)) return;
+    setStockBusyId(order.id);
+    try {
+      const result = await putReturnBackInStock(order.id);
+      toast.success(returnStockDoneMessage(result.units, result.lines, result.linesTotal));
+      await loadOrders();
+      onChanged();
+    } catch (error) {
+      toast.error(
+        error instanceof DeskError ? error.message : "تعذر ترجيع القطع للمخزون. جرّب تاني.",
+      );
+    } finally {
+      setStockBusyId(null);
+    }
+  };
+
+  const takeReturnOut = async (order: OrderRow) => {
+    const units = orderUnits(order);
+    if (!window.confirm(`هتشيل ${units} قطعة من المخزون تاني؟`)) return;
+    setStockBusyId(order.id);
+    try {
+      const result = await takeReturnStockOutAgain(order.id);
+      toast.success(returnStockUndoneMessage(result.units));
+      await loadOrders();
+      onChanged();
+    } catch (error) {
+      toast.error(
+        error instanceof DeskError ? error.message : "تعذر شيل القطع من المخزون. جرّب تاني.",
+      );
+    } finally {
+      setStockBusyId(null);
+    }
   };
 
   // The sheet he hands the courier: whatever is on screen right now, minus the
@@ -283,6 +350,41 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
                   {formatWhen(order.created_at)}
                 </span>
               </div>
+
+              {returnWaitsForStock(order) && (
+                <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
+                  <p className="text-xs font-bold text-amber-900">
+                    القطع لسه مرجعتش للمخزون. لما تكون في إيدك ومتأكد إنها سليمة، رجّعها من هنا.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void putReturnBack(order)}
+                    disabled={stockBusyId === order.id}
+                    className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl bg-amber-600 text-white text-xs font-bold disabled:opacity-60"
+                  >
+                    <PackageCheck size={14} />
+                    رجّع القطع للمخزون
+                  </button>
+                </div>
+              )}
+
+              {returnStockIsBack(order) && (
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-emerald-900">
+                    القطع رجعت للمخزون
+                    {order.stock_back_at ? ` — ${formatWhen(order.stock_back_at)}` : ""}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void takeReturnOut(order)}
+                    disabled={stockBusyId === order.id}
+                    className="inline-flex items-center gap-1.5 h-11 sm:h-9 px-3 rounded-xl border border-emerald-300 bg-card text-xs font-bold text-emerald-900 disabled:opacity-60"
+                  >
+                    <Undo2 size={13} />
+                    تراجع
+                  </button>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3 text-sm">
                 <div>

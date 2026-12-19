@@ -67,6 +67,9 @@ function friendlyError(error: { message?: string } | null | undefined): string {
   if (/duplicate key|unique constraint/i.test(message)) return "الكود ده مستخدم قبل كده. جرّب تحفظ تاني.";
   if (/bulk price would go below zero/i.test(message)) return "الدفعة دي هتخلي السعر أقل من صفر في صفوف. عدّل الرقم وجرب تاني.";
   if (/already put back/i.test(message)) return "الدفعة دي اترجعت قبل كده.";
+  if (/not enough stock to take the pieces back out/i.test(message)) {
+    return "مخزون المنتجات مش كفاية لشيل القطع من المخزون تاني.";
+  }
   if (/does not exist/i.test(message) && /category/i.test(message)) return "القسم ده مش موجود.";
   if (/bulk (field|op|value|change)/i.test(message)) return "التغيير ده مش مسموح في التعديل الجماعي.";
   if (/category/i.test(message) && /foreign key/i.test(message)) return "القسم اللي اخترته مش موجود. اختار قسم تاني.";
@@ -650,5 +653,45 @@ export async function saveOrderEdit(
     subtotal: toNumber(raw.subtotal),
     shipping: raw.shipping === null || raw.shipping === undefined ? null : toNumber(raw.shipping),
     total: toNumber(raw.total),
+  };
+}
+
+export interface ReturnStockResult {
+  units: number;
+  lines: number;
+  /** Every line on the order, including ones whose product left the catalog. */
+  linesTotal: number;
+}
+
+/**
+ * The pieces are in his hand and he has checked them: put them back on the
+ * shelf. One call, one transaction, and the order remembers it.
+ */
+export async function putReturnBackInStock(orderId: string): Promise<ReturnStockResult> {
+  const { data, error } = await supabase.rpc("desk_put_return_back", { p_order_id: orderId });
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? null) as
+    | { ok?: boolean; error?: string; units?: number; lines?: number; lines_total?: number }
+    | null;
+  if (!raw?.ok) throw new DeskError(raw?.error ?? RETRY);
+  return {
+    units: toNumber(raw.units),
+    lines: toNumber(raw.lines),
+    linesTotal: toNumber(raw.lines_total),
+  };
+}
+
+/** He put the pieces back and they were not right: take the same units off again. */
+export async function takeReturnStockOutAgain(orderId: string): Promise<ReturnStockResult> {
+  const { data, error } = await supabase.rpc("desk_take_return_out", { p_order_id: orderId });
+  if (error) throw new DeskError(friendlyError(error));
+  const raw = (data ?? null) as
+    | { ok?: boolean; error?: string; units?: number; lines?: number; lines_total?: number }
+    | null;
+  if (!raw?.ok) throw new DeskError(raw?.error ?? RETRY);
+  return {
+    units: toNumber(raw.units),
+    lines: toNumber(raw.lines),
+    linesTotal: toNumber(raw.lines_total),
   };
 }
