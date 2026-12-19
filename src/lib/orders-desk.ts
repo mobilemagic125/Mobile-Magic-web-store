@@ -30,6 +30,10 @@ export interface OrderRow {
   shipping_egp: number | null;
   total_egp: number;
   created_at: string;
+  /** True once the order's units are on the shelf (a cancellation, or a return he put back). */
+  stock_restored: boolean;
+  /** When a returned order's pieces were put back into stock; null while they wait. */
+  stock_back_at: string | null;
   order_items: OrderItemRow[];
 }
 
@@ -50,16 +54,47 @@ export function statusLabel(status: string): string {
   return ORDER_STATUS_LABELS[status] ?? status;
 }
 
-/** Statuses where the goods are back in the shop, so the units were restocked. */
+/**
+ * Statuses that put the units back on the shelf by themselves. A cancellation
+ * does; a return does not — the pieces are counted when he says they came back
+ * sound, from the order itself.
+ */
 export function statusReturnsStock(status: string): boolean {
-  return status === "canceled" || status === "returned";
+  return status === "canceled";
+}
+
+/** A returned order whose pieces are still out of the stock. */
+export function returnWaitsForStock(order: Pick<OrderRow, "status" | "stock_restored">): boolean {
+  return order.status === "returned" && !order.stock_restored;
+}
+
+/** A returned order whose pieces he has already put back on the shelf. */
+export function returnStockIsBack(order: Pick<OrderRow, "status" | "stock_restored">): boolean {
+  return order.status === "returned" && Boolean(order.stock_restored);
+}
+
+/** How many pieces the whole order holds. */
+export function orderUnits(order: Pick<OrderRow, "order_items">): number {
+  return order.order_items.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 }
 
 /** What to tell him after a status change, in his words. */
 export function statusChangeMessage(reference: string, status: string): string {
-  if (status === "returned") return `الطلب ${reference} مرتجع — القطع رجعت للمخزون.`;
+  if (status === "returned") return `الطلب ${reference} مرتجع — القطع مستنية، لسه مرجعتش للمخزون.`;
   if (status === "canceled") return `الطلب ${reference} ملغي — القطع رجعت للمخزون.`;
   return `الطلب ${reference} بقى: ${statusLabel(status)}`;
+}
+
+/** After the pieces go back on the shelf, what actually moved. */
+export function returnStockDoneMessage(units: number, lines: number, linesTotal: number): string {
+  const base = `رجعت ${units} قطعة للمخزون.`;
+  const missing = linesTotal - lines;
+  return missing > 0 ? `${base} و${missing} صنف مش موجود في المنتجات.` : base;
+}
+
+/** After he takes the pieces back out of the shelf again. */
+export function returnStockUndoneMessage(units: number): string {
+  return `اتشالت ${units} قطعة من المخزون تاني.`;
 }
 
 /** The database's refusals, in Arabic, instead of an English exception. */
@@ -69,6 +104,9 @@ export function statusError(message: string): string {
   }
   if (/not enough stock to reopen/i.test(message)) {
     return "مخزون المنتجات مش كفاية لرجوع الطلب من «مرتجع».";
+  }
+  if (/not enough stock to take the pieces back out/i.test(message)) {
+    return "مخزون المنتجات مش كفاية لشيل القطع من المخزون تاني.";
   }
   return `تعذر تحديث حالة الطلب: ${message}`;
 }
