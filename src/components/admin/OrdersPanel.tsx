@@ -138,7 +138,13 @@ const OrdersPanel = ({ onChanged, refreshSignal }: Props) => {
     }
     // Leaving a return that had its pieces put back takes them off the shelf
     // again, so the card stops saying they are in stock.
-    const stockLeaves = order.status === "returned" && status !== "returned" && order.stock_restored;
+    // A cancellation keeps the units on the shelf (a cancelled order's goods
+    // are back); only a move to a live status takes them off again.
+    const stockLeaves =
+      order.status === "returned" &&
+      status !== "returned" &&
+      status !== "canceled" &&
+      order.stock_restored;
     setOrders((current) =>
       current.map((row) =>
         row.id === order.id
