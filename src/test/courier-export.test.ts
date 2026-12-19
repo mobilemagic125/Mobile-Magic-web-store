@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildCourierCsv,
   courierFileName,
+  defuseCell,
   itemsSummary,
   piecesCount,
   shippableOrders,
@@ -91,6 +92,30 @@ describe("the courier sheet", () => {
       order({ id: "e", status: "returned" }),
     ]);
     expect(kept.map((row) => row.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("stops a name or a note from running as a formula", () => {
+    const csv = buildCourierCsv([
+      order({ customer_name: "=SUM(1+1)", notes: "@cmd|' /C calc'!A0" }),
+      order({ id: "o2", reference: "MM-2", customer_name: "+201001266115" }),
+      order({ id: "o3", reference: "MM-3", customer_name: "-2+3" }),
+    ]);
+    const rows = csv.split("\r\n");
+    expect(rows[1]).toContain('"\'=SUM(1+1)"');
+    expect(rows[1]).toContain('"\'@cmd|\' /C calc\'!A0"');
+    expect(rows[2]).toContain('"\'+201001266115"');
+    expect(rows[3]).toContain('"\'-2+3"');
+  });
+
+  it("leaves ordinary text and a phone number exactly as they are", () => {
+    expect(defuseCell("محمود سلامة")).toBe("محمود سلامة");
+    expect(defuseCell("01001266115")).toBe("01001266115");
+    expect(defuseCell("٩ شارع الجلاء")).toBe("٩ شارع الجلاء");
+    expect(defuseCell("=1")).toBe("'=1");
+    expect(defuseCell("+20")).toBe("'+20");
+    expect(defuseCell("-1")).toBe("'-1");
+    expect(defuseCell("@x")).toBe("'@x");
+    expect(defuseCell("\tx")).toBe("'\tx");
   });
 
   it("names the file with the day and the minute it was made", () => {

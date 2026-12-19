@@ -66,10 +66,25 @@ export function shippableOrders(orders: OrderRow[]): OrderRow[] {
   return orders.filter((order) => order.status !== "canceled" && order.status !== "returned");
 }
 
+/** A cell a spreadsheet would treat as a formula, not as text. */
+const RISKY_START = /^[=+\-@\t\r]/;
+
+/**
+ * A name, an address or a note that starts with = + - @ (or a tab or a carriage
+ * return) is a formula to Excel and to Sheets the moment the file opens: a
+ * customer can type `=HYPERLINK(...)` into the name box at checkout and it would
+ * run on the owner's machine. A leading apostrophe is the one marker both read
+ * as "this is text", and both hide it in the cell, so the value still reads the
+ * same to him. Everything else is left exactly as it is.
+ */
+export function defuseCell(value: string): string {
+  return RISKY_START.test(value) ? `'${value}` : value;
+}
+
 function cell(value: string): string {
   // Everything is quoted so a name with a comma, a quote or a newline in an
   // address cannot shift the columns of the row after it.
-  return `"${String(value).replace(/"/g, '""')}"`;
+  return `"${defuseCell(String(value)).replace(/"/g, '""')}"`;
 }
 
 /** The sheet itself: a header row and one row per order, CRLF line endings. */
