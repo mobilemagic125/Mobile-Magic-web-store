@@ -53,10 +53,12 @@ const ProductName = ({ name, lines = 2, inline = false }: ProductNameProps) => {
     // line-clamp already makes the element a block, and asking for `block` as
     // well loses the clamp to the display utility.
     const part = lines > 0 ? "line-clamp-1" : "block";
+    // The model name gets the second line: one line cut it at "Glitter with…".
+    const latinPart = lines > 1 ? "line-clamp-2" : part;
     return (
       <span dir="auto" className="block">
         <span className={part}>{layout.arabic}</span>
-        <span dir="ltr" className={`bidi-latin ${part}`}>
+        <span dir="ltr" className={`bidi-latin ${latinPart}`}>
           {layout.latin}
         </span>
       </span>
