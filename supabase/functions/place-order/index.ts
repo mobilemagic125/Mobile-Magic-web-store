@@ -31,6 +31,20 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "
 const MAX_LINES = 30;
 const MAX_QUANTITY_PER_LINE = 20;
 
+// Nothing longer than a real person types. A minimum was checked before; without
+// a maximum one request can put megabytes into the order row and the alert email.
+const MAX_NAME = 80;
+const MAX_PHONE = 20;
+const MAX_GOVERNORATE = 40;
+const MAX_ADDRESS = 300;
+const MAX_NOTES = 500;
+
+// Per client address, on top of the per-phone rule below. Generous on purpose:
+// Egyptian mobile carriers put many customers behind one address, so this is a
+// backstop against a script, not a per-customer quota.
+const IP_ORDERS_PER_10_MIN = 10;
+const IP_ORDERS_PER_HOUR = 40;
+
 interface CustomerInput {
   name?: unknown;
   phone?: unknown;
@@ -306,6 +320,40 @@ function describeProblems(details: RejectedLine[]): string {
   return `مش قادرين نكمل الطلب: ${parts.join("، ")}. راجع السلة وحاول تاني.`;
 }
 
+/** The customer's address, as the platform's proxy reports it. */
+function clientIp(req: Request): string {
+  const forwarded = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim();
+  return forwarded || req.headers.get("x-real-ip") || req.headers.get("cf-connecting-ip") || "";
+}
+
+/**
+ * Counts one request against a bucket. Fails open: a broken limiter must never
+ * turn a customer's checkout into an error.
+ */
+async function withinRateLimit(
+  bucket: string,
+  subject: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  try {
+    const response = await rest("rpc/rate_limit_hit", {
+      method: "POST",
+      body: JSON.stringify({
+        p_bucket: bucket,
+        p_subject: subject,
+        p_limit: limit,
+        p_window_seconds: windowSeconds,
+      }),
+    });
+    if (!response.ok) return true;
+    return response.body !== false;
+  } catch (error) {
+    console.error("rate limit check failed", error instanceof Error ? error.message : String(error));
+    return true;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return fail(405, "method_not_allowed", "طريقة غير مدعومة.");
@@ -332,6 +380,11 @@ serve(async (req) => {
   const notes = text(customer.notes);
 
   if (name.length < 3) return fail(422, "bad_name", "يرجى كتابة الاسم بالكامل.");
+  if (name.length > MAX_NAME || phone.length > MAX_PHONE || altPhone.length > MAX_PHONE
+      || governorate.length > MAX_GOVERNORATE || address.length > MAX_ADDRESS
+      || notes.length > MAX_NOTES) {
+    return fail(422, "bad_input", "البيانات أطول من المسموح، راجع الاسم والعنوان والملاحظات.");
+  }
   if (!isValidEgyptPhone(phone)) {
     return fail(422, "bad_phone", "يرجى إدخال رقم موبايل مصري صحيح.");
   }
@@ -344,8 +397,23 @@ serve(async (req) => {
   const parsed = parseLines(payload.items);
   if ("error" in parsed) return fail(422, "bad_cart", parsed.error);
 
-  // A public endpoint can be hit by a script. Three orders from one phone in ten
-  // minutes is not a customer, it is a loop, and it keeps the order desk clean.
+  // A public endpoint can be hit by a script. Count the requests from this
+  // address before anything is written, then the orders from this phone.
+  const ip = clientIp(req);
+  const shortWindow = await withinRateLimit("place-order-ip-10m", ip, IP_ORDERS_PER_10_MIN, 600);
+  const longWindow = shortWindow
+    ? await withinRateLimit("place-order-ip-1h", ip, IP_ORDERS_PER_HOUR, 3600)
+    : false;
+  if (!shortWindow || !longWindow) {
+    return fail(
+      429,
+      "too_many_requests",
+      "وصلنا طلبات كتير من نفس الاتصال دلوقتي. جرّب تاني بعد شوية أو كلمنا على واتساب.",
+    );
+  }
+
+  // Three orders from one phone in ten minutes is not a customer, it is a loop,
+  // and it keeps the order desk clean.
   const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const recent = await rest(
     `orders?customer_phone=eq.${encodeURIComponent(phone)}&created_at=gte.${encodeURIComponent(

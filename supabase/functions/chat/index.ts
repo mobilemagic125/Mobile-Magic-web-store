@@ -241,6 +241,49 @@ async function supabaseGet(path: string): Promise<unknown> {
 
 let ratesCache: { at: number; rows: ShippingRateRow[] } | null = null;
 
+/** The visitor's address, as the platform's proxy reports it. */
+function clientIp(req: Request): string {
+  const forwarded = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim();
+  return forwarded || req.headers.get("x-real-ip") || req.headers.get("cf-connecting-ip") || "";
+}
+
+/**
+ * Counts one request against a bucket (see the request_limits migration).
+ * Fails open: a broken limiter must not take the assistant down.
+ */
+async function withinRateLimit(
+  bucket: string,
+  subject: string,
+  limit: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/rate_limit_hit`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_bucket: bucket,
+        p_subject: subject,
+        p_limit: limit,
+        p_window_seconds: windowSeconds,
+      }),
+    });
+    if (!response.ok) return true;
+    return (await response.json()) !== false;
+  } catch (error) {
+    console.error("rate limit check failed:", error);
+    return true;
+  }
+}
+
+// One question is a sentence, not a page: the model is billed per token.
+const MAX_MESSAGE = 500;
+const CHAT_PER_10_MIN = 30;
+
 async function loadShippingRates(): Promise<ShippingRateRow[]> {
   if (ratesCache && Date.now() - ratesCache.at < 60_000) return ratesCache.rows;
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
@@ -742,6 +785,27 @@ serve(async (req) => {
   try {
     const { messages } = await req.json();
     const conversation = Array.isArray(messages) ? messages : [];
+
+    // Anyone can call this endpoint; every question it cannot answer costs a
+    // model call on the shop's key. Count the request first.
+    if (!(await withinRateLimit("chat-ip-10m", clientIp(req), CHAT_PER_10_MIN, 600))) {
+      return new Response(
+        JSON.stringify({
+          reply: "وصلتني أسئلة كتير من نفس الاتصال دلوقتي. جرّب تاني بعد شوية أو كلمنا على واتساب.",
+          source: "rate_limited",
+        }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    if (conversation.some((message: { content?: unknown }) =>
+      String(message?.content ?? "").length > MAX_MESSAGE)) {
+      return new Response(
+        JSON.stringify({ reply: "السؤال طويل أوي، اختصره شوية وأنا أساعدك.", source: "too_long" }),
+        { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     const term = lastUserMessage(conversation);
 
     // 1. Store facts and catalogue answers, with no model involved.
