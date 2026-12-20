@@ -16,6 +16,11 @@ import { countedNoun, SECTION_FORMS } from "@/lib/arabic";
  * mask, no fade, no overlay. The image simply bleeds off the left edge and the
  * copy sits on the same white beside it. Anything the image needs to do at its
  * right side has to happen inside the image itself.
+ *
+ * The generated frame carries a strip of empty white to the left of the group,
+ * which is cropped off the asset: the group then starts at the page edge and
+ * the block only has to be 76% wide for the group to clear the copy column
+ * with room to spare.
  */
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
@@ -26,11 +31,11 @@ const HeroSection = () => {
       {/* The scene is shot on the page's own white, so it fills the hero
           rather than sitting in a panel: its background is the surface the copy
           is on. No mask, no fade, nothing to blend. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[80%] lg:block">
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[76%] lg:block">
         <img
           src={heroScene}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
-          width={1920}
+          width={1790}
           height={1071}
           loading="eager"
           fetchPriority="high"
@@ -42,16 +47,16 @@ const HeroSection = () => {
       {/* Phone and tablet: the same scene as a band above the copy. This is a
           separate crop framed for a wide band, so a phone pulls 19KB instead of
           the 63KB the full square needs. */}
-      <div className="relative h-[230px] sm:h-[320px] lg:hidden">
+      <div className="relative h-[300px] sm:h-[360px] lg:hidden">
         <img
           src={heroSceneMobile}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
-          width={1400}
-          height={824}
+          width={1000}
+          height={879}
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-cover object-center"
+          className="h-full w-full object-contain object-center"
         />
       </div>
 
