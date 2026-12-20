@@ -30,7 +30,7 @@ const HeroSection = () => {
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="photo-fade-side h-full w-full object-cover object-[50%_45%]"
+          className="photo-fade-side h-full w-full object-cover object-center"
         />
       </div>
 
