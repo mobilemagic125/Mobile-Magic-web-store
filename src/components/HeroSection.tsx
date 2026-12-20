@@ -26,7 +26,7 @@ const HeroSection = () => {
   return (
     <section className="relative overflow-hidden bg-white border-b border-border">
       {/* Wide: the scene bleeds off the left edge and fades into the paper. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[66%] lg:block">
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[74%] lg:block">
         <img
           src={heroScene}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
@@ -55,9 +55,21 @@ const HeroSection = () => {
         />
       </div>
 
+      {/* The light the copy sits in is part of the scene rather than a panel on
+          top of it: a feathered pool that never reaches an edge, so the last
+          product stays visible behind the copy and the two share a surface. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[64%] lg:block"
+        style={{
+          background:
+            "radial-gradient(ellipse 62% 88% at 74% 50%, rgba(255,255,255,1) 0%, rgba(255,255,255,1) 46%, rgba(255,255,255,0.94) 62%, rgba(255,255,255,0.74) 76%, rgba(255,255,255,0.4) 88%, rgba(255,255,255,0) 100%)",
+        }}
+      />
+
       <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[620px] lg:px-8 lg:py-0">
         <div className="lg:flex lg:min-h-[620px] lg:items-center">
-          <div className="lg:w-[44%] lg:py-16">
+          <div className="lg:w-[46%] lg:py-16">
             {/* The header already says the name, so the hero carries the mark
                 only: cropped from the 2160px lockup and placed at 64px, a 16x
                 downsample that cannot upscale. On a phone the header logo sits
@@ -104,7 +116,7 @@ const HeroSection = () => {
             </div>
 
             {/* What the dark hero said with glow, this says with a hairline grid. */}
-            <dl className="mt-10 grid max-w-[460px] grid-cols-2 border-t border-border sm:grid-cols-4">
+            <dl className="mt-10 grid grid-cols-2 border-t border-border sm:grid-cols-4">
               <div className="border-e border-border pe-4 pt-4">
                 <dt className="text-[11px] font-medium text-muted-foreground">التوصيل</dt>
                 <dd className="tabular-price mt-1 text-[17px] font-bold text-foreground">24-48 ساعة</dd>
