@@ -136,6 +136,43 @@
 }
 
 @layer utilities {
+  /* The hero scene leaves the box and dissolves into the paper instead of
+     sitting inside a card. Masking beats an overlay wash here: the photo keeps
+     its own contrast and only its edge disappears. */
+  .photo-fade-side {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 38%,
+      rgba(0, 0, 0, 0.97) 48%,
+      rgba(0, 0, 0, 0.9) 58%,
+      rgba(0, 0, 0, 0.78) 67%,
+      rgba(0, 0, 0, 0.62) 75%,
+      rgba(0, 0, 0, 0.44) 82%,
+      rgba(0, 0, 0, 0.26) 89%,
+      rgba(0, 0, 0, 0.11) 95%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 38%,
+      rgba(0, 0, 0, 0.97) 48%,
+      rgba(0, 0, 0, 0.9) 58%,
+      rgba(0, 0, 0, 0.78) 67%,
+      rgba(0, 0, 0, 0.62) 75%,
+      rgba(0, 0, 0, 0.44) 82%,
+      rgba(0, 0, 0, 0.26) 89%,
+      rgba(0, 0, 0, 0.11) 95%,
+      transparent 100%
+    );
+  }
+
+  .photo-fade-bottom {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 100%);
+  }
+
   /* Body copy reads at 15px on a phone instead of 14px. */
   .text-sm {
     font-size: 0.9375rem;

@@ -16,6 +16,9 @@ export default {
     extend: {
       fontFamily: {
         cairo: ['Cairo', 'sans-serif'],
+        // Headlines only. Alexandria carries more character than Cairo at
+        // display sizes; the body stays Cairo so nothing else moves.
+        display: ['Alexandria', 'Cairo', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
