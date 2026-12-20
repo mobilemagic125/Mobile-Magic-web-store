@@ -494,11 +494,64 @@ export async function fetchTopDeals(limit = 4, pool = 60): Promise<Product[]> {
 
   const saving = (product: Product) => Math.max(0, product.originalPrice - product.price);
 
-  return (data ?? [])
+  const ranked = (data ?? [])
     .map((row) => mapProductRow(row as ProductRow))
     .filter((product) => product.discount > 0)
-    .sort((a, b) => saving(b) - saving(a) || b.discount - a.discount || b.price - a.price)
-    .slice(0, limit);
+    .sort((a, b) => saving(b) - saving(a) || b.discount - a.discount || b.price - a.price);
+
+  return pickVariedDeals(ranked, limit);
+}
+
+/** At most this many cards in the deals row may share one brand. */
+const MAX_DEALS_PER_BRAND = 2;
+
+/**
+ * Chooses the deals row from an already ranked list.
+ *
+ * The row is ordered by money saved, but a row of four near-identical products
+ * from one brand is useless to a shopper, so the pick is capped at
+ * `MAX_DEALS_PER_BRAND` per brand and prefers a different product type for each
+ * card. If the catalog cannot fill the row that way the row comes back shorter
+ * rather than repeating a type: a gap is easier to spot than four chargers.
+ */
+export function pickVariedDeals(ranked: Product[], limit: number): Product[] {
+  const brandKey = (product: Product) =>
+    (product.brand || "").trim().toLowerCase() || `sku:${product.sku}`;
+  const typeKey = (product: Product) =>
+    (product.productType || product.category || "").trim().toLowerCase() ||
+    `sku:${product.sku}`;
+
+  const picked: Product[] = [];
+  const perBrand = new Map<string, number>();
+  const perType = new Map<string, number>();
+
+  const take = (product: Product) => {
+    picked.push(product);
+    perBrand.set(brandKey(product), (perBrand.get(brandKey(product)) ?? 0) + 1);
+    perType.set(typeKey(product), (perType.get(typeKey(product)) ?? 0) + 1);
+  };
+
+  const roomForBrand = (product: Product) =>
+    (perBrand.get(brandKey(product)) ?? 0) < MAX_DEALS_PER_BRAND;
+
+  // First pass: one card per product type, two cards per brand at most.
+  for (const product of ranked) {
+    if (picked.length >= limit) break;
+    if (!roomForBrand(product)) continue;
+    if ((perType.get(typeKey(product)) ?? 0) > 0) continue;
+    take(product);
+  }
+
+  // Second pass: allow a second card of a type, still two per brand.
+  for (const product of ranked) {
+    if (picked.length >= limit) break;
+    if (picked.includes(product)) continue;
+    if (!roomForBrand(product)) continue;
+    if ((perType.get(typeKey(product)) ?? 0) >= 2) continue;
+    take(product);
+  }
+
+  return picked;
 }
 
 /** Lowest priced product per category, used for the "starting from" badges. */
