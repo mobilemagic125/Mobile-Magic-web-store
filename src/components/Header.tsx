@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/sheet";
 import logo from "@/assets/logo-transparent.webp";
 import ProductName from "@/components/ProductName";
+import ProductImage from "@/components/ProductImage";
 
 const Header = () => {
   const { totalItems, openCart } = useCart();
@@ -245,10 +246,11 @@ const Header = () => {
                             className="flex items-center gap-3 p-3 hover:bg-muted/60 transition"
                           >
                             <div className="w-12 h-12 rounded-lg bg-white border border-border p-1.5 flex-shrink-0">
-                              <img
+                              <ProductImage
                                 src={item.image}
                                 alt={item.name}
                                 className="w-full h-full object-contain"
+                                sizes="48px"
                               />
                             </div>
                             <div className="flex-1 min-w-0">

@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import ProductImage from "@/components/ProductImage";
 
 const CartDrawer = () => {
   const {
@@ -97,10 +98,11 @@ const CartDrawer = () => {
                     onClick={closeCart}
                     className="w-20 h-20 rounded-xl bg-white border border-border p-2 flex-shrink-0 flex items-center justify-center hover:border-primary transition"
                   >
-                    <img
+                    <ProductImage
                       src={product.image}
                       alt={product.name}
                       className="w-full h-full object-contain"
+                      sizes="80px"
                       loading="lazy"
                     />
                   </Link>

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import { brandContradictsName } from "@/lib/brand";
 import ProductName from "@/components/ProductName";
+import ProductImage from "@/components/ProductImage";
 
 interface ProductCardProps {
   product: Product;
@@ -100,13 +101,14 @@ const ProductCard = ({ product }: ProductCardProps) => {
           className="w-full h-full flex items-center justify-center"
           tabIndex={-1}
         >
-          <img
+          <ProductImage
             src={product.image}
             alt={product.name}
             width={320}
             height={320}
             decoding="async"
             loading="lazy"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 300px"
             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
           />
         </Link>

@@ -31,6 +31,7 @@ import { fetchProductBySku } from "@/lib/catalog-api";
 import type { Product } from "@/types/catalog";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import ProductName from "@/components/ProductName";
+import ProductImage from "@/components/ProductImage";
 
 interface SubmittedOrder {
   reference: string;
@@ -394,10 +395,11 @@ const Checkout = () => {
                     to={`/product/${item.product.id}`}
                     className="w-16 h-16 rounded-xl bg-white border border-border p-1.5 flex-shrink-0 flex items-center justify-center"
                   >
-                    <img
+                    <ProductImage
                       src={item.product.image}
                       className="w-full h-full object-contain"
                       alt={item.product.name}
+                      sizes="64px"
                     />
                   </Link>
                   <div className="flex-1 min-w-0">

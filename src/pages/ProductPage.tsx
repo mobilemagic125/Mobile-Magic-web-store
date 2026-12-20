@@ -39,6 +39,7 @@ import { toast } from "sonner";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import { brandContradictsName } from "@/lib/brand";
 import ProductName from "@/components/ProductName";
+import ProductImage from "@/components/ProductImage";
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -340,11 +341,12 @@ const ProductPage = () => {
               aria-label="تكبير صورة المنتج"
               className="w-full h-full flex items-center justify-center cursor-zoom-in"
             >
-              <img
+              <ProductImage
                 src={activeImage}
                 alt={product.name}
                 width={540}
                 height={540}
+                sizes="(max-width: 1024px) 100vw, 640px"
                 className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
               />
             </button>
@@ -375,10 +377,11 @@ const ProductPage = () => {
                       : "border border-border hover:border-primary/50 opacity-75"
                   }`}
                 >
-                  <img
+                  <ProductImage
                     src={img}
                     className="w-full h-full object-contain"
                     alt=""
+                    sizes="80px"
                     loading="lazy"
                   />
                 </button>
