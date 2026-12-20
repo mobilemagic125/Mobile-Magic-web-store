@@ -72,12 +72,57 @@ const ChatBot = () => {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  // On the shop the dock floats over the product grid, so it has to move out of
+  // the way rather than sit on a card's add button.
+  const isListingPage = location.pathname === "/shop";
+  const [dockBlocked, setDockBlocked] = useState(false);
 
   useEffect(() => {
     if (open) {
       bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [messages, open]);
+
+  useEffect(() => {
+    if (!isListingPage || dockVisibility === "hidden") {
+      setDockBlocked(false);
+      return;
+    }
+    let timer = 0;
+
+    const coversAddButton = () => {
+      const dock = dockRef.current;
+      if (!dock) return false;
+      const d = dock.getBoundingClientRect();
+      if (d.width === 0 || d.height === 0) return false;
+      return Array.from(document.querySelectorAll<HTMLElement>("[data-add-to-cart]")).some((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        if (r.bottom <= 0 || r.top >= window.innerHeight) return false;
+        return !(r.right <= d.left || r.left >= d.right || r.bottom <= d.top || r.top >= d.bottom);
+      });
+    };
+
+    // Step aside while the grid moves under the dock, then settle: at rest it is
+    // shown only when it covers no add button.
+    const onScroll = () => {
+      setDockBlocked(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setDockBlocked(coversAddButton()), 250);
+    };
+
+    const evaluate = () => setDockBlocked(coversAddButton());
+
+    evaluate();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", evaluate);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", evaluate);
+      window.clearTimeout(timer);
+    };
+  }, [isListingPage, dockVisibility]);
 
   const sendMessage = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
@@ -122,7 +167,10 @@ const ChatBot = () => {
     <>
       {/* Unified Floating Action Dock (WhatsApp + AI Assistant) */}
       <div
-        className={`fixed ${dockBottomClass} left-3 md:left-6 z-40 ${dockVisibility} flex-row items-center gap-2 sm:gap-2.5`}
+        ref={dockRef}
+        className={`fixed ${dockBottomClass} left-3 md:left-6 z-40 ${dockVisibility} flex-row items-center gap-2 sm:gap-2.5 transition-opacity duration-200 ${
+          dockBlocked && !open ? "opacity-0 pointer-events-none" : "opacity-100"
+        }`}
       >
         <a
           href={buildWhatsAppUrl("أهلاً Mobile Magic، محتاج مساعدة في اختيار منتج")}

@@ -11,6 +11,8 @@ import {
   Banknote,
   Flame,
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   MessageCircle,
 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
@@ -35,11 +37,57 @@ const Header = () => {
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const [navEdges, setNavEdges] = useState({ start: false, end: false });
   const navigate = useNavigate();
   const location = useLocation();
 
   const { data: categories = [] } = useCategories();
   const { data: productCount } = useProductCount();
+
+  // The category bar holds all 18 categories, which is more than fits at 1440
+  // and far more at 768. The bar scrolls; these arrows are how a shopper finds
+  // the rest, and they only appear on the side that still has something.
+  const syncNav = () => {
+    const el = navRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const pos = rtl ? Math.abs(el.scrollLeft) : el.scrollLeft;
+    setNavEdges({ start: pos > 2, end: pos < max - 2 });
+  };
+
+  const scrollNav = (direction: 1 | -1) => {
+    const el = navRef.current;
+    if (!el) return;
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const amount = Math.max(240, Math.round(el.clientWidth * 0.7));
+    el.scrollBy({ left: (rtl ? -1 : 1) * direction * amount, behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    syncNav();
+    const observer = new ResizeObserver(syncNav);
+    observer.observe(el);
+    window.addEventListener("resize", syncNav);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", syncNav);
+    };
+  }, [categories.length]);
+
+  // Fade the edge that still holds more categories, so a label is never just
+  // sliced off mid word at the border.
+  const navMask =
+    navEdges.start && navEdges.end
+      ? "linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%)"
+      : navEdges.end
+        ? "linear-gradient(to right, transparent 0, #000 24px)"
+        : navEdges.start
+          ? "linear-gradient(to right, #000 calc(100% - 24px), transparent 100%)"
+          : undefined;
 
   // Debounce the live search so a keystroke does not hit the database.
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -315,10 +363,24 @@ const Header = () => {
         {/* Desktop Secondary Category Bar */}
         <div className="hidden md:block border-t border-border/60 bg-card/70">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav
-              aria-label="التصفح الرئيسي"
-              className="flex items-center gap-1 overflow-x-auto hide-scrollbar py-2 text-sm font-semibold"
-            >
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => scrollNav(-1)}
+                aria-label="الأقسام السابقة"
+                className={`shrink-0 w-7 h-7 rounded-full border border-border bg-card shadow-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition ${
+                  navEdges.start ? "" : "invisible"
+                }`}
+              >
+                <ChevronRight size={15} />
+              </button>
+              <nav
+                ref={navRef}
+                onScroll={syncNav}
+                aria-label="التصفح الرئيسي"
+                style={{ maskImage: navMask, WebkitMaskImage: navMask }}
+                className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto hide-scrollbar py-2 text-sm font-semibold"
+              >
               <Link
                 to="/"
                 className={`px-3 py-1.5 rounded-lg whitespace-nowrap transition ${
@@ -367,7 +429,18 @@ const Header = () => {
                   </Link>
                 );
               })}
-            </nav>
+              </nav>
+              <button
+                type="button"
+                onClick={() => scrollNav(1)}
+                aria-label="الأقسام التالية"
+                className={`shrink-0 w-7 h-7 rounded-full border border-border bg-card shadow-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-primary/40 transition ${
+                  navEdges.end ? "" : "invisible"
+                }`}
+              >
+                <ChevronLeft size={15} />
+              </button>
+            </div>
           </div>
         </div>
       </header>

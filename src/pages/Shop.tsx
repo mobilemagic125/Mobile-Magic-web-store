@@ -459,26 +459,27 @@ const Shop = () => {
                     </select>
                   </div>
                 </div>
-
-                {/* The model picker, one tap away on a phone */}
-                {phoneModels.models.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setMobileFiltersOpen(true)}
-                    className="lg:hidden w-full h-11 px-3.5 rounded-xl border border-primary/30 bg-primary/5 text-sm font-bold text-primary flex items-center justify-between gap-2 transition hover:bg-primary/10"
-                  >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <Smartphone size={16} className="shrink-0" />
-                      <span className="truncate">
-                        {modelParam ? `متوافق مع: ${modelParam}` : "موبايلك إيه؟ اختار موديلك"}
-                      </span>
-                    </span>
-                    <span className="text-[11px] font-medium text-primary/70 shrink-0">
-                      {modelParam ? "تغيير" : "ينفع عليه إيه؟"}
-                    </span>
-                  </button>
-                )}
               </div>
+
+              {/* The model picker gets its own row: inside the sort row it was
+                  squeezed out of the card and clipped at the viewport edge. */}
+              {phoneModels.models.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  className="lg:hidden w-full h-11 px-3.5 rounded-xl border border-primary/30 bg-primary/5 text-sm font-bold text-primary flex items-center justify-between gap-2 transition hover:bg-primary/10"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Smartphone size={16} className="shrink-0" />
+                    <span className="truncate">
+                      {modelParam ? `متوافق مع: ${modelParam}` : "موبايلك إيه؟ اختار موديلك"}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-medium text-primary/70 shrink-0">
+                    {modelParam ? "تغيير" : "ينفع عليه إيه؟"}
+                  </span>
+                </button>
+              )}
 
               {/* Horizontal Category Pills (Mobile / Tablet) */}
               <div className="flex gap-2 overflow-x-auto hide-scrollbar pt-1 lg:hidden">

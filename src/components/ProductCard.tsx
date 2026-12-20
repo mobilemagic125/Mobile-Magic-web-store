@@ -158,6 +158,7 @@ const ProductCard = ({ product }: ProductCardProps) => {
             type="button"
             onClick={handleAdd}
             disabled={!purchasable}
+            data-add-to-cart=""
             aria-label={`أضف ${product.name} إلى السلة`}
             className={`min-w-[40px] h-10 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 flex-shrink-0 ${
               !purchasable
