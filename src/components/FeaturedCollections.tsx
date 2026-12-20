@@ -7,8 +7,11 @@ import {
 import { useBrandFacets, useCategoryMinPrices, useTopDeals } from "@/hooks/useCatalog";
 import ProductCard from "@/components/ProductCard";
 import powerbankImg from "@/assets/products/powerbank-lito.png";
+import powerbankWebp from "@/assets/products/powerbank-lito.webp";
 import earbudsImg from "@/assets/products/earbuds.png";
+import earbudsWebp from "@/assets/products/earbuds.webp";
 import clearCaseImg from "@/assets/products/clear-case.png";
+import clearCaseWebp from "@/assets/products/clear-case.webp";
 
 const COLLECTION_SLUGS = {
   power: ["chargers", "power-banks", "cables-adapters"],
@@ -38,7 +41,7 @@ const FeaturedCollections = () => {
       subtitle: "باور بانك وشواحن GaN وكابلات أصلية تشحن موبايلك بأمان",
       price: startingFrom(COLLECTION_SLUGS.power),
       to: "/shop?category=power-banks",
-      image: powerbankImg,
+      image: powerbankImg, webp: powerbankWebp,
       icon: Zap,
       accent: "from-blue-600/10 to-cyan-500/10 border-blue-200/70",
     },
@@ -47,7 +50,7 @@ const FeaturedCollections = () => {
       subtitle: "سماعات بلوتوث لاسلكية وعزل ضوضاء وهاند فري لصوت نقي",
       price: startingFrom(COLLECTION_SLUGS.audio),
       to: "/shop?category=audio",
-      image: earbudsImg,
+      image: earbudsImg, webp: earbudsWebp,
       icon: Headphones,
       accent: "from-indigo-600/10 to-sky-500/10 border-indigo-200/70",
     },
@@ -56,7 +59,7 @@ const FeaturedCollections = () => {
       subtitle: "جرابات MagSafe و 3D كاندي واسكرينات زجاج مقوى 9H",
       price: startingFrom(COLLECTION_SLUGS.protection),
       to: "/shop?category=mobile-cases",
-      image: clearCaseImg,
+      image: clearCaseImg, webp: clearCaseWebp,
       icon: Shield,
       accent: "from-cyan-600/10 to-emerald-500/10 border-emerald-200/70",
     },
@@ -105,15 +108,18 @@ const FeaturedCollections = () => {
               </div>
 
               <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white p-3 shadow-sm border border-border/60 flex-shrink-0 flex items-center justify-center">
-                <img
-                  src={col.image}
-                  alt={col.title}
-                  width={112}
-                  height={112}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
+                <picture className="contents">
+                  <source type="image/webp" srcSet={col.webp} />
+                  <img
+                    src={col.image}
+                    alt={col.title}
+                    width={112}
+                    height={112}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                  />
+                </picture>
               </div>
             </Link>
           ))}
