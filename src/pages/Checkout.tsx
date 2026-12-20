@@ -30,6 +30,7 @@ import { placeOrder, createCheckoutToken } from "@/lib/orders-api";
 import { fetchProductBySku } from "@/lib/catalog-api";
 import type { Product } from "@/types/catalog";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
+import ProductName from "@/components/ProductName";
 
 interface SubmittedOrder {
   reference: string;
@@ -289,9 +290,9 @@ const Checkout = () => {
             <div className="space-y-2.5">
               {submittedOrder.items.map((item) => (
                 <div key={item.product.id} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="text-foreground font-semibold line-clamp-1">
-                    {item.product.name}{" "}
-                    <span className="text-muted-foreground">× {item.quantity}</span>
+                  <span className="flex items-baseline gap-1.5 min-w-0 text-foreground font-semibold">
+                    <ProductName name={item.product.name} lines={1} />
+                    <span className="text-muted-foreground flex-shrink-0">× {item.quantity}</span>
                   </span>
                   <span className="font-bold text-foreground tabular-price flex-shrink-0">
                     {formatPrice(item.product.price * item.quantity)}
@@ -402,9 +403,9 @@ const Checkout = () => {
                   <div className="flex-1 min-w-0">
                     <Link
                       to={`/product/${item.product.id}`}
-                      className="font-bold text-sm text-foreground hover:text-primary line-clamp-2 leading-snug"
+                      className="font-bold text-sm text-foreground hover:text-primary leading-snug"
                     >
-                      {item.product.name}
+                      <ProductName name={item.product.name} lines={2} />
                     </Link>
                     <div className="flex items-center gap-2 mt-1.5">
                       <div className="inline-flex items-center border border-border rounded-lg bg-background">

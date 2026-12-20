@@ -25,6 +25,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import logo from "@/assets/logo-transparent.webp";
+import ProductName from "@/components/ProductName";
 
 const Header = () => {
   const { totalItems, openCart } = useCart();
@@ -203,8 +204,8 @@ const Header = () => {
                               />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-bold text-foreground truncate">
-                                {item.name}
+                              <div dir="auto" className="text-sm font-bold text-foreground truncate">
+                                <ProductName name={item.name} inline />
                               </div>
                               <div className="text-xs text-muted-foreground">{item.brand}</div>
                             </div>

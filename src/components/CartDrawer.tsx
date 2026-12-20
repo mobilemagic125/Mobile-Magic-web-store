@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ShoppingBag, Trash2, Minus, Plus, Truck, ArrowLeft, Sparkles } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice } from "@/lib/catalog";
+import ProductName from "@/components/ProductName";
 import {
   Sheet,
   SheetContent,
@@ -108,9 +109,9 @@ const CartDrawer = () => {
                       <Link
                         to={`/product/${product.id}`}
                         onClick={closeCart}
-                        className="text-sm font-bold text-foreground hover:text-primary transition line-clamp-2 leading-snug"
+                        className="text-sm font-bold text-foreground hover:text-primary transition leading-snug"
                       >
-                        {product.name}
+                        <ProductName name={product.name} lines={2} />
                       </Link>
                       <button
                         type="button"

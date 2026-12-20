@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import { brandContradictsName } from "@/lib/brand";
+import ProductName from "@/components/ProductName";
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -293,8 +294,8 @@ const ProductPage = () => {
           </>
         )}
         <span aria-hidden="true">/</span>
-        <span className="font-bold text-foreground truncate max-w-[220px] sm:max-w-md">
-          {product.name}
+        <span dir="auto" className="font-bold text-foreground truncate max-w-[220px] sm:max-w-md">
+          <ProductName name={product.name} inline />
         </span>
       </nav>
 
@@ -407,7 +408,7 @@ const ProductPage = () => {
 
           {/* Product Name */}
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            {product.name}
+            <ProductName name={product.name} lines={0} />
           </h1>
 
           {/* Price Block */}
