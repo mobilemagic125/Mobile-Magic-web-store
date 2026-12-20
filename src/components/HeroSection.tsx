@@ -23,17 +23,19 @@ const HeroSection = () => {
 
   return (
     <section className="relative overflow-hidden bg-white border-b border-border">
-      {/* Wide: the scene bleeds off the left edge and fades into the paper. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[74%] lg:block">
+      {/* The scene is shot on the page's own white, so it fills the hero
+          rather than sitting in a panel: its background is the surface the copy
+          is on. No mask, no fade, nothing to blend. */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[80%] lg:block">
         <img
           src={heroScene}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
-          width={1254}
-          height={1254}
+          width={1920}
+          height={1071}
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="h-full w-full object-cover object-left"
+          className="h-full w-full object-contain object-left"
         />
       </div>
 
@@ -53,8 +55,8 @@ const HeroSection = () => {
         />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[620px] lg:px-8 lg:py-0">
-        <div className="lg:flex lg:min-h-[620px] lg:items-center">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[640px] xl:min-h-[800px] lg:px-8 lg:py-0">
+        <div className="lg:flex lg:min-h-[640px] xl:min-h-[800px] lg:items-center">
           <div className="lg:w-[46%] lg:py-16">
             {/* The header already says the name, so the hero carries the mark
                 only: cropped from the 2160px lockup and placed at 64px, a 16x
