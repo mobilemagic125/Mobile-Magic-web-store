@@ -12,12 +12,10 @@ import { countedNoun, SECTION_FORMS } from "@/lib/arabic";
  * The photo carries no wordmark: the only logo on the page is the real asset in
  * the header, so it stays sharp at any size and never appears twice.
  *
- * The scene's dissolve is baked into the asset's own alpha channel rather than
- * applied as a CSS mask, because the shape of that dissolve is the whole
- * design: it hugs the products, running out early across the empty studio wall
- * above them and travelling further right through them, so the objects are what
- * fades into the paper. A straight mask cuts the background instead, which
- * reads as the edge of a panel no matter how soft it is.
+ * The scene is shot on the page's own white, so there is nothing to blend: no
+ * mask, no fade, no overlay. The image simply bleeds off the left edge and the
+ * copy sits on the same white beside it. Anything the image needs to do at its
+ * right side has to happen inside the image itself.
  */
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
@@ -26,7 +24,7 @@ const HeroSection = () => {
   return (
     <section className="relative overflow-hidden bg-white border-b border-border">
       {/* Wide: the scene bleeds off the left edge and fades into the paper. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[66%] lg:block">
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[74%] lg:block">
         <img
           src={heroScene}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
@@ -51,13 +49,13 @@ const HeroSection = () => {
           loading="eager"
           fetchPriority="high"
           decoding="async"
-          className="photo-fade-bottom h-full w-full object-cover object-center"
+          className="h-full w-full object-cover object-center"
         />
       </div>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[620px] lg:px-8 lg:py-0">
         <div className="lg:flex lg:min-h-[620px] lg:items-center">
-          <div className="lg:w-[44%] lg:py-16">
+          <div className="lg:w-[46%] lg:py-16">
             {/* The header already says the name, so the hero carries the mark
                 only: cropped from the 2160px lockup and placed at 64px, a 16x
                 downsample that cannot upscale. On a phone the header logo sits
@@ -104,7 +102,7 @@ const HeroSection = () => {
             </div>
 
             {/* What the dark hero said with glow, this says with a hairline grid. */}
-            <dl className="mt-10 grid max-w-[460px] grid-cols-2 border-t border-border sm:grid-cols-4">
+            <dl className="mt-10 grid grid-cols-2 border-t border-border sm:grid-cols-4">
               <div className="border-e border-border pe-4 pt-4">
                 <dt className="text-[11px] font-medium text-muted-foreground">التوصيل</dt>
                 <dd className="tabular-price mt-1 text-[17px] font-bold text-foreground">24-48 ساعة</dd>
