@@ -82,6 +82,9 @@ vi.mock("@/lib/orders-api", () => ({
 
 vi.mock("@/lib/catalog-api", () => ({
   MAX_PAGE_SIZE: 48,
+  // Carts repair their image URLs on load; the fixtures never move, so the
+  // repair pass has nothing to say.
+  fetchProductImagesBySku: vi.fn(async () => ({})),
   fetchProducts: vi.fn(async (query: ProductQuery) => {
     const term = (query.search ?? "").trim().toLowerCase();
     let items = fixtures.products as Product[];

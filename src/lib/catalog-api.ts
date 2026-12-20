@@ -12,6 +12,7 @@ import {
   SUPABASE_CONFIG_ERROR,
 } from "@/integrations/supabase/client";
 import {
+  buildProductImages,
   mapCategoryRow,
   mapProductRow,
   sanitizeSearchTerm,
@@ -364,6 +365,38 @@ export async function fetchProductBySku(sku: string): Promise<Product | null> {
     .maybeSingle();
   if (error) throw new CatalogError(friendlyError(error.message));
   return data ? mapProductRow(data as unknown as ProductRow) : null;
+}
+
+/**
+ * Fresh image URLs for a set of SKUs, for carts that were filled before an
+ * image moved. Returns cover-first galleries keyed by SKU; a SKU that no
+ * longer exists is simply absent, so the caller keeps what it already has.
+ */
+export async function fetchProductImagesBySku(
+  skus: string[],
+): Promise<Record<string, string[]>> {
+  ensureConfigured();
+  const clean = [...new Set((skus ?? []).map((sku) => (sku ?? "").trim()).filter(Boolean))];
+  if (clean.length === 0) return {};
+
+  const { data, error } = await supabase
+    .from("products")
+    .select("sku, image_url, product_images(url, sort_order)")
+    .in("sku", clean);
+  if (error) throw new CatalogError(friendlyError(error.message));
+
+  const images: Record<string, string[]> = {};
+  for (const row of data ?? []) {
+    const record = row as unknown as {
+      sku?: string | null;
+      image_url?: string | null;
+      product_images?: { url?: string | null; sort_order?: number | null }[] | null;
+    };
+    const sku = toText(record.sku);
+    if (!sku) continue;
+    images[sku] = buildProductImages(record.image_url, record.product_images ?? null);
+  }
+  return images;
 }
 
 export async function fetchCategories(): Promise<Category[]> {

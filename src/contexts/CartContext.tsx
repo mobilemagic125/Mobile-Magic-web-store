@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { isPurchasable } from "@/lib/catalog";
+import { fetchProductImagesBySku } from "@/lib/catalog-api";
 import type { Product } from "@/types/catalog";
 
 export interface CartItem {
@@ -113,6 +114,36 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore storage quota errors
     }
   }, [items]);
+
+  // A cart filled before an image moved still holds the old URL in its
+  // snapshot. Re-read just the image for those SKUs once per load, and keep
+  // the stored URL for anything the catalog no longer has.
+  useEffect(() => {
+    if (items.length === 0) return;
+    let cancelled = false;
+    fetchProductImagesBySku(items.map((item) => item.product.sku))
+      .then((imagesBySku) => {
+        if (cancelled) return;
+        setItems((prev) =>
+          prev.map((item) => {
+            const fresh = imagesBySku[item.product.sku];
+            if (!fresh || fresh.length === 0) return item;
+            if (fresh[0] === item.product.image && fresh.length === item.product.images.length) {
+              return item;
+            }
+            return { ...item, product: { ...item.product, image: fresh[0], images: fresh } };
+          }),
+        );
+      })
+      .catch(() => {
+        // A cart that cannot reach the catalog keeps its snapshot.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Deliberately once per mount: this is a repair pass, not a live sync.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addToCart = useCallback((product: Product, quantity = 1): boolean => {
     if (!isPurchasable(product) || quantity <= 0) return false;
