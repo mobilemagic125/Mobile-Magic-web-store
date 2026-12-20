@@ -23,7 +23,7 @@ const FlashSale = () => {
               أقوى عروض اليوم
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              أعلى نسب توفير حالياً في المتجر
+              أكبر توفير بالجنيه في المتجر حالياً
             </p>
           </div>
 

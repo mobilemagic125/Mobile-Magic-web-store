@@ -472,8 +472,13 @@ export async function fetchCompatibilityFacets(): Promise<string[]> {
 
 /**
  * Deals for the home page. Reads a bounded pool of discounted rows and keeps
- * the biggest real discounts, so the section never claims a number it did not
- * measure.
+ * the ones that save the shopper the most money, so the section never claims a
+ * number it did not measure.
+ *
+ * The ranking is by the money saved, not by the percentage: the catalogue has
+ * whole price tiers that share one percentage, and ranking by percentage filled
+ * the row with four products at the same price. Ranking by what the shopper
+ * actually keeps puts the real deals on top.
  */
 export async function fetchTopDeals(limit = 4, pool = 60): Promise<Product[]> {
   ensureConfigured();
@@ -487,10 +492,12 @@ export async function fetchTopDeals(limit = 4, pool = 60): Promise<Product[]> {
 
   if (error) throw new CatalogError(friendlyError(error.message));
 
+  const saving = (product: Product) => Math.max(0, product.originalPrice - product.price);
+
   return (data ?? [])
     .map((row) => mapProductRow(row as ProductRow))
     .filter((product) => product.discount > 0)
-    .sort((a, b) => b.discount - a.discount || b.originalPrice - a.originalPrice)
+    .sort((a, b) => saving(b) - saving(a) || b.discount - a.discount || b.price - a.price)
     .slice(0, limit);
 }
 

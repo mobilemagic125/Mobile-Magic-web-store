@@ -136,6 +136,12 @@
 }
 
 @layer utilities {
+  /* A Latin run inside an Arabic line: keeps its own direction without
+     reordering the words around it. */
+  .bidi-latin {
+    unicode-bidi: isolate;
+  }
+
   .photo-fade-bottom {
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 100%);
     mask-image: linear-gradient(to bottom, #000 0%, #000 60%, transparent 100%);

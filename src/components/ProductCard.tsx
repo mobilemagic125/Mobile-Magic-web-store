@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import { brandContradictsName } from "@/lib/brand";
+import ProductName from "@/components/ProductName";
 
 interface ProductCardProps {
   product: Product;
@@ -122,8 +123,8 @@ const ProductCard = ({ product }: ProductCardProps) => {
         )}
 
         <Link to={href} className="block mb-3 flex-1">
-          <h3 className="font-bold text-sm sm:text-[15px] text-foreground group-hover:text-primary transition line-clamp-2">
-            {product.name}
+          <h3 className="font-bold text-sm sm:text-[15px] text-foreground group-hover:text-primary transition">
+            <ProductName name={product.name} lines={2} />
           </h3>
         </Link>
 

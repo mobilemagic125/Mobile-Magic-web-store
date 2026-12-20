@@ -51,10 +51,10 @@ const HeroSection = () => {
         />
       </div>
 
-      {/* Phone and tablet: the same scene as a band above the copy. This is a
-          separate crop framed for a wide band, so a phone pulls 19KB instead of
-          the 63KB the full square needs. */}
-      <div className="relative h-[300px] sm:h-[360px] lg:hidden">
+      {/* Phone: the same scene as a band above the copy. This is a separate
+          crop framed for a phone band, so a phone pulls 19KB instead of the 63KB
+          the full frame needs. */}
+      <div className="relative h-[300px] sm:hidden">
         <img
           src={heroSceneMobile}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
@@ -64,6 +64,23 @@ const HeroSection = () => {
           fetchPriority="high"
           decoding="async"
           className="h-full w-full object-contain object-center"
+        />
+      </div>
+
+      {/* Tablet: the band is far wider than the phone crop, which would leave a
+          wide white margin either side of a small group. The full frame covers
+          the band instead, so the group fills it and only the empty white above
+          and below the group is cropped. */}
+      <div className="relative hidden sm:block sm:h-[min(70vw,600px)] lg:hidden">
+        <img
+          src={heroScene}
+          alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
+          width={1775}
+          height={1071}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-cover object-left"
         />
       </div>
 
