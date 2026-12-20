@@ -1,110 +1,137 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, Flame, PackageCheck, ShieldCheck, Truck } from "lucide-react";
+import { ArrowLeft, Flame } from "lucide-react";
 import { useCategories, useProductCount } from "@/hooks/useCatalog";
-import heroBgWebp from "@/assets/hero-bg.webp";
-import heroBgMobileWebp from "@/assets/hero-bg-mobile.webp";
-import heroBgTabletWebp from "@/assets/hero-bg-tablet.webp";
-import logo from "@/assets/logo-transparent.webp";
+import heroScene from "@/assets/hero-scene.webp";
+import heroSceneMobile from "@/assets/hero-scene-mobile.webp";
+import logoShield from "@/assets/logo-shield.webp";
 import { countedNoun, SECTION_FORMS } from "@/lib/arabic";
 
 /**
- * The wide photo carries the shield and the wordmark painted into it, which a
- * phone's narrow crop cannot show. So below 1024px the name comes from the
- * vector lockup above the headline, and the photo stays the product shot.
+ * The hero is a light page with the scene running off the left edge.
+ *
+ * The photo carries no wordmark: the only logo on the page is the real asset in
+ * the header, so it stays sharp at any size and never appears twice.
+ *
+ * The scene is shot on the page's own white, so there is nothing to blend: no
+ * mask, no fade, no overlay. The image simply bleeds off the left edge and the
+ * copy sits on the same white beside it. Anything the image needs to do at its
+ * right side has to happen inside the image itself.
+ *
+ * The generated frame carries a strip of empty white to the left of the group,
+ * which is cropped off the asset: the group then starts at the page edge and
+ * the block only has to be 76% wide for the group to clear the copy column
+ * with room to spare.
  */
-// lg:min-h-[681px] keeps the desktop banner at its original height, so the shield
-// and wordmark painted into the photo keep their original position and scale.
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
   const { data: productCount } = useProductCount();
 
   return (
-    <section className="relative overflow-hidden surface-dark lg:min-h-[681px]">
-      <div className="absolute inset-0">
-        <picture>
-          <source media="(max-width: 639px)" srcSet={heroBgMobileWebp} type="image/webp" />
-          <source media="(max-width: 1023px)" srcSet={heroBgTabletWebp} type="image/webp" />
-          <img
-            src={heroBgWebp}
-            alt="إكسسوارات الموبايل الأصلية من Mobile Magic - سماعات وشواحن لاسلكية"
-            width={1920}
-            height={1071}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-full object-cover object-left sm:object-center opacity-85"
-          />
-        </picture>
-        {/* A light wash over the whole photo, then a real scrim under the type:
-            the headline keeps a floor on a phone as well as on a wide screen. */}
-        <div className="absolute inset-0 bg-gradient-to-l from-[#091224]/95 via-[#0b1830]/82 to-[#091224]/30" />
-        <div className="absolute inset-y-0 right-0 w-full sm:w-[58%] bg-gradient-to-l from-[#081226] via-[#081226]/82 to-transparent lg:hidden" />
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#081226]/90 to-transparent lg:hidden" />
+    <section className="relative overflow-hidden bg-white border-b border-border">
+      {/* The scene is shot on the page's own white, so it fills the hero
+          rather than sitting in a panel: its background is the surface the copy
+          is on. No mask, no fade, nothing to blend. */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[76%] lg:block">
+        <img
+          src={heroScene}
+          alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
+          width={1790}
+          height={1071}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-contain object-left"
+        />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-8 pb-12 sm:py-16 lg:py-20">
-        <div className="max-w-xl">
-          <div className="flex items-center gap-3 mb-5 lg:hidden">
-            <img src={logo} alt="Mobile Magic" width={52} height={54} className="h-12 w-auto" />
-            <span className="font-extrabold text-xl tracking-tight text-white leading-none">
-              Mobile <span className="text-secondary">Magic</span>
-            </span>
-          </div>
+      {/* Phone and tablet: the same scene as a band above the copy. This is a
+          separate crop framed for a wide band, so a phone pulls 19KB instead of
+          the 63KB the full square needs. */}
+      <div className="relative h-[300px] sm:h-[360px] lg:hidden">
+        <img
+          src={heroSceneMobile}
+          alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
+          width={1000}
+          height={879}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-contain object-center"
+        />
+      </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-[42px] font-bold text-white leading-[1.5] tracking-tight mb-4">
-            كل اللي موبايلك{" "}
-            <span className="block gradient-text pb-[0.22em] -mb-[0.22em] pt-[0.06em] -mt-[0.06em]">محتاجه في مكان واحد</span>
-          </h1>
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[640px] xl:min-h-[800px] lg:px-8 lg:py-0">
+        <div className="lg:flex lg:min-h-[640px] xl:min-h-[800px] lg:items-center">
+          <div className="lg:w-[46%] lg:py-16">
+            {/* The header already says the name, so the hero carries the mark
+                only: cropped from the 2160px lockup and placed at 64px, a 16x
+                downsample that cannot upscale. On a phone the header logo sits
+                100px above the same edge, so the mark would just repeat. */}
+            <img
+              src={logoShield}
+              alt=""
+              aria-hidden="true"
+              width={58}
+              height={64}
+              className="mb-6 hidden h-16 w-auto lg:block"
+            />
 
-          <p className="text-white/85 font-medium text-[15px] sm:text-[17px] mb-8 leading-[1.7] max-w-lg">
-            جرابات MagSafe، باور بانك وشواحن سريعة GaN، سماعات أصلية، واسكرينات 9H بأفضل سعر في مصر مع ضمان استبدال واسترجاع والدفع عند الاستلام.
-          </p>
+            <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground">
+              إكسسوارات أصلية · القاهرة
+            </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-            <Link
-              to="/shop"
-              className="inline-flex items-center justify-center gap-2.5 bg-primary hover:bg-primary-dark text-white font-bold min-h-[52px] px-8 rounded-xl shadow-float transition transform hover:-translate-y-0.5 text-base"
-            >
-              <span>تسوق جميع المنتجات</span>
-              <ArrowLeft size={18} />
-            </Link>
+            <h1 className="mt-4 font-display text-[27px] font-extrabold leading-[1.24] tracking-tight text-foreground sm:text-[34px] lg:text-[38px] xl:text-[46px]">
+              كل اللي موبايلك
+              <span className="block text-primary">محتاجه في مكان واحد</span>
+            </h1>
 
-            <Link
-              to="/shop?deals=true"
-              className="inline-flex items-center justify-center gap-2 bg-[#081226]/45 hover:bg-[#081226]/65 backdrop-blur-md border border-white/25 text-white font-bold min-h-[52px] px-6 rounded-xl transition text-base"
-            >
-              <Flame size={18} className="text-price-soft" />
-              <span>أقوى عروض اليوم</span>
-            </Link>
-          </div>
+            <p className="mt-5 max-w-[44ch] text-[15px] leading-[1.9] text-muted-foreground">
+              جرابات MagSafe، باور بانك وشواحن سريعة GaN، سماعات أصلية، واسكرينات 9H بأفضل سعر في مصر مع ضمان
+              استبدال واسترجاع والدفع عند الاستلام.
+            </p>
 
-          <div className="mt-10 pt-6 border-t border-white/15 grid grid-cols-3 gap-4 max-w-md">
-            <div>
-              <div className="text-xl sm:text-2xl font-bold text-white tabular-price flex items-center gap-1.5">
-                <PackageCheck size={18} className="text-secondary hidden sm:inline" />
-                {productCount ? `+${productCount}` : "—"}
-              </div>
-              <div className="text-xs text-white/70 font-medium mt-0.5">منتج أصلي متوفر</div>
+            <div className="mt-8 flex flex-col items-stretch gap-5 sm:flex-row sm:items-center sm:gap-7">
+              <Link
+                to="/shop"
+                className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-lg bg-primary px-7 text-[15px] font-bold text-white shadow-float transition hover:-translate-y-0.5 hover:bg-primary-dark"
+              >
+                <span>تسوق جميع المنتجات</span>
+                <ArrowLeft size={18} />
+              </Link>
+
+              <Link
+                to="/shop?deals=true"
+                className="inline-flex items-center justify-center gap-2 text-[13px] font-bold text-foreground transition hover:text-primary"
+              >
+                <Flame size={16} className="text-primary" />
+                <span>أقوى عروض اليوم</span>
+              </Link>
             </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold text-white tabular-price">
-                {categories.length > 0 ? countedNoun(categories.length, SECTION_FORMS) : "—"}
-              </div>
-              <div className="text-xs text-white/70 font-medium mt-0.5">لكل أنواع الموبايلات</div>
-            </div>
-            <div>
-              <div className="text-xl sm:text-2xl font-bold text-white tabular-price flex items-center gap-1.5">
-                <Truck size={18} className="text-secondary hidden sm:inline" />
-                24-48
-              </div>
-              <div className="text-xs text-white/70 font-medium mt-0.5">ساعة توصيل في القاهرة والجيزة</div>
-            </div>
-          </div>
 
-          <p className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-white/70">
-            <ShieldCheck size={15} className="text-secondary" />
-            <span>متجر إكسسوارات الموبايل الأصلية في مصر</span>
-          </p>
+            {/* What the dark hero said with glow, this says with a hairline grid. */}
+            <dl className="mt-10 grid grid-cols-2 border-t border-border sm:grid-cols-4">
+              <div className="border-e border-border pe-4 pt-4">
+                <dt className="text-[11px] font-medium text-muted-foreground">التوصيل</dt>
+                <dd className="tabular-price mt-1 text-[17px] font-bold text-foreground">24-48 ساعة</dd>
+              </div>
+              <div className="border-e-0 pe-0 pt-4 sm:border-e sm:pe-4">
+                <dt className="text-[11px] font-medium text-muted-foreground">الأقسام</dt>
+                <dd className="tabular-price mt-1 text-[17px] font-bold text-foreground">
+                  {categories.length > 0 ? countedNoun(categories.length, SECTION_FORMS) : "—"}
+                </dd>
+              </div>
+              <div className="border-e border-border pe-4 pt-4">
+                <dt className="text-[11px] font-medium text-muted-foreground">المنتجات</dt>
+                <dd className="tabular-price mt-1 text-[17px] font-bold text-foreground">
+                  {productCount ? `+${productCount}` : "—"}
+                </dd>
+              </div>
+              <div className="pe-0 pt-4">
+                <dt className="text-[11px] font-medium text-muted-foreground">الدفع</dt>
+                <dd className="mt-1 text-[17px] font-bold text-foreground">عند الاستلام</dd>
+              </div>
+            </dl>
+          </div>
         </div>
       </div>
     </section>
