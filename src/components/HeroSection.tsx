@@ -35,7 +35,7 @@ const HeroSection = () => {
         <img
           src={heroScene}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
-          width={1770}
+          width={1775}
           height={1071}
           loading="eager"
           fetchPriority="high"
@@ -52,7 +52,7 @@ const HeroSection = () => {
           src={heroSceneMobile}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
           width={1000}
-          height={860}
+          height={856}
           loading="eager"
           fetchPriority="high"
           decoding="async"
