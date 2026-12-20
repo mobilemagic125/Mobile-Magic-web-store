@@ -11,6 +11,7 @@ import {
   Package,
   RefreshCw,
   ShoppingBag,
+  Star,
   Store,
   Truck,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import OrdersPanel from "@/components/admin/OrdersPanel";
 import ProductsPanel from "@/components/admin/ProductsPanel";
 import SalesPanel from "@/components/admin/SalesPanel";
 import ShippingPanel from "@/components/admin/ShippingPanel";
+import ReviewsPanel from "@/components/admin/ReviewsPanel";
 import { DeskError, fetchDeskSummary, type DeskSummary } from "@/lib/desk-api";
 
 /**
@@ -36,11 +38,12 @@ import { DeskError, fetchDeskSummary, type DeskSummary } from "@/lib/desk-api";
  * whose email is the shop owner's.
  */
 
-type Tab = "orders" | "products" | "categories" | "sales" | "shipping";
+type Tab = "orders" | "products" | "reviews" | "categories" | "sales" | "shipping";
 
 const TABS: { id: Tab; label: string; icon: typeof ClipboardList }[] = [
   { id: "orders", label: "الطلبات", icon: ClipboardList },
   { id: "products", label: "المنتجات", icon: Package },
+  { id: "reviews", label: "التقييمات", icon: Star },
   { id: "categories", label: "الأقسام", icon: FolderTree },
   { id: "sales", label: "الأرقام", icon: BarChart3 },
   { id: "shipping", label: "الشحن", icon: Truck },
@@ -381,6 +384,7 @@ const Admin = () => {
         {tab === "products" && (
           <ProductsPanel summary={summary} onChanged={() => void loadSummary()} />
         )}
+        {tab === "reviews" && <ReviewsPanel />}
         {tab === "categories" && <CategoriesPanel onChanged={() => void loadSummary()} />}
         {tab === "sales" && <SalesPanel />}
         {tab === "shipping" && <ShippingPanel />}
