@@ -195,7 +195,7 @@ const ReviewForm = ({ open, onOpenChange, sku, productName }: ReviewFormProps) =
                   ) : (
                     <span />
                   )}
-                  <span className="text-[11px] text-muted-foreground tabular-price">
+                  <span className="text-[11px] text-muted-foreground tabular-price" dir="ltr">
                     {draft.body.length} / {REVIEW_BODY_MAX}
                   </span>
                 </div>
