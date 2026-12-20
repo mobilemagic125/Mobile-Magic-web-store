@@ -21,6 +21,13 @@ import { countedNoun, SECTION_FORMS } from "@/lib/arabic";
  * which is cropped off the asset: the group then starts at the page edge and
  * the block only has to be 76% wide for the group to clear the copy column
  * with room to spare.
+ *
+ * Above 1280 the copy column stops moving right (the page container is capped
+ * at 80rem) while the viewport keeps growing, so a fixed image would leave a
+ * widening white gap between the group and the copy. The block width and the
+ * hero's height are therefore tied to the viewport: the block is 79.4vw wide
+ * and the hero is 47.9vw tall, which keeps the group ending 90px left of the
+ * copy at every width while the group scales with the page.
  */
 const HeroSection = () => {
   const { data: categories = [] } = useCategories();
@@ -31,7 +38,7 @@ const HeroSection = () => {
       {/* The scene is shot on the page's own white, so it fills the hero
           rather than sitting in a panel: its background is the surface the copy
           is on. No mask, no fade, nothing to blend. */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[76%] lg:block">
+      <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-[76%] lg:block xl:w-[calc(79.4vw_-_65px)]">
         <img
           src={heroScene}
           alt="سماعات وشواحن وإكسسوارات أصلية من Mobile Magic"
@@ -60,20 +67,21 @@ const HeroSection = () => {
         />
       </div>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[640px] xl:min-h-[800px] lg:px-8 lg:py-0">
-        <div className="lg:flex lg:min-h-[640px] xl:min-h-[800px] lg:items-center">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-7 sm:px-6 sm:pt-9 lg:min-h-[640px] xl:min-h-[max(800px,calc(47.9vw_-_39px))] lg:px-8 lg:py-0">
+        <div className="lg:flex lg:min-h-[640px] xl:min-h-[max(800px,calc(47.9vw_-_39px))] lg:items-center">
           <div className="lg:w-[46%] lg:py-16">
             {/* The header already says the name, so the hero carries the mark
-                only: cropped from the 2160px lockup and placed at 64px, a 16x
-                downsample that cannot upscale. On a phone the header logo sits
-                100px above the same edge, so the mark would just repeat. */}
+                only: cropped from the 2160px lockup and placed at 96px, still a
+                downsample of the 327x360 asset so it cannot soften. On a phone
+                the header logo sits 100px above the same edge, so the mark
+                would just repeat. */}
             <img
               src={logoShield}
               alt=""
               aria-hidden="true"
-              width={58}
-              height={64}
-              className="mb-6 hidden h-16 w-auto lg:block"
+              width={87}
+              height={96}
+              className="mb-7 hidden h-24 w-auto lg:block"
             />
 
             <p className="text-[11px] font-bold tracking-[0.14em] text-muted-foreground">
