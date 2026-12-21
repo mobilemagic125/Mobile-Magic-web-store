@@ -14,20 +14,55 @@
 
 # Cache policy.
 #
-# The page files are written fresh on every build, and a price or a stock
-# number can change in the dashboard at any hour. A page held at the edge for a
-# week means a customer pays yesterday's price, and a deleted product keeps
-# answering. So the edge may keep a page for a minute and must then ask again,
-# and the browser revalidates every time.
-/*
+# The page files are written fresh on every build, and a price or a stock number
+# can change in the dashboard at any hour. A page held at the edge for a week
+# means a customer pays yesterday's price and a deleted product keeps answering,
+# so the edge may keep a page for a minute and must then ask again, and the
+# browser revalidates every time.
+#
+# Each path is named rather than covered by /*, because Pages combines the
+# headers of every rule that matches instead of letting the last one win: a /* 
+# cache rule would have been concatenated onto the assets' rule and broken both.
+
+/
   Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
 
-# The sitemaps change with the catalogue and nothing depends on their latency.
+/shop
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/about
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/returns
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/contact
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/checkout
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/cart
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/admin
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/product/*
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
+/category/*
+  Cache-Control: public, max-age=0, s-maxage=60, must-revalidate
+
 /sitemap*.xml
   Cache-Control: public, max-age=0, s-maxage=300, must-revalidate
 
+/robots.txt
+  Cache-Control: public, max-age=0, s-maxage=300, must-revalidate
+
 # Built assets carry a content hash in their filename, so a changed file is a
-# new URL and can never be stale: they are cached for a year and never
-# revalidated. This is where the speed comes from.
+# new URL and can never be stale: a year, immutable, never revalidated. This is
+# where the speed comes from.
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
