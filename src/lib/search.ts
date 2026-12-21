@@ -49,3 +49,39 @@ export function buildTokenFilter(token: string, columns: string[] = SEARCH_COLUM
   const pattern = `%${token}%`;
   return columns.map((column) => `${column}.ilike.${pattern}`).join(",");
 }
+
+/**
+ * What the shop says when a search comes back empty.
+ *
+ * A customer who mistypes gets nothing, and the old screen told him his
+ * "filters" matched nothing even though he never opened a filter: it blamed the
+ * wrong thing and never showed the word he typed. Saying the word back, and
+ * naming what to try instead, is the difference between a dead end and a
+ * second attempt.
+ */
+export function emptyResultsCopy(options: { query?: string | null; hasFilters?: boolean }): {
+  title: string;
+  hint: string;
+  action: string;
+} {
+  const query = (options.query ?? "").trim();
+  if (query) {
+    return {
+      title: `مفيش نتائج لـ«${query}»`,
+      hint: "جرّب كلمة أقصر، أو اسم الماركة، أو كود المنتج. مثال: «جراب»، «باور بانك»، «LITO».",
+      action: "امسح البحث وشوف كل المنتجات",
+    };
+  }
+  if (options.hasFilters) {
+    return {
+      title: "مفيش منتجات مطابقة للفلاتر الحالية",
+      hint: 'جرّب تقليل الفلاتر أو البحث بكلمة مختلفة مثل "iPhone" أو "باور بانك" أو "LITO".',
+      action: "عرض جميع المنتجات",
+    };
+  }
+  return {
+    title: "مفيش منتجات معروضة دلوقتي",
+    hint: "الكتالوج بيتحدث باستمرار، جرّب تاني بعد شوية أو كلّمنا على واتساب.",
+    action: "عرض جميع المنتجات",
+  };
+}
