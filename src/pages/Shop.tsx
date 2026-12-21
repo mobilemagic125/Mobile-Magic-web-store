@@ -26,6 +26,7 @@ import PhoneModelPicker from "@/components/PhoneModelPicker";
 import type { ProductQuery, ProductSort } from "@/types/catalog";
 import ProductCard from "@/components/ProductCard";
 import SEO from "@/components/SEO";
+import NotFound from "@/pages/NotFound";
 import { CatalogErrorPanel, ProductGridSkeleton } from "@/components/CatalogStates";
 import {
   Sheet,
@@ -363,6 +364,13 @@ const Shop = () => {
       )}
     </div>
   );
+
+  // A category address that names nothing is a missing page, not an empty
+  // shelf: the build answers it with a 404, and the app agrees once it knows
+  // which categories exist.
+  const categoryUnknown =
+    Boolean(categoryFromPath) && categories.length > 0 && !categories.some((c) => c.id === categoryFromPath);
+  if (categoryUnknown) return <NotFound />;
 
   return (
     <div className="pb-12">

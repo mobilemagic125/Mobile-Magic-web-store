@@ -61,11 +61,22 @@ const SEO = ({
       content: description,
     });
 
+    // The build writes a page's own structured data into the HTML, so a crawler
+    // reads it before any JavaScript runs. Once this component has the same
+    // data, the static copy is removed rather than stacked: two Product nodes
+    // for one product is a contradiction, not redundancy.
     const existingScript = document.head.querySelector<HTMLScriptElement>(
       'script[data-mm-jsonld="true"]',
     );
     if (existingScript) {
       existingScript.remove();
+    }
+    if (serializedJsonLd) {
+      document.head
+        .querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]')
+        .forEach((node) => {
+          if (node.getAttribute("data-mm-jsonld") !== "true") node.remove();
+        });
     }
 
     if (serializedJsonLd) {

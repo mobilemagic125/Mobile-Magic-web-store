@@ -349,10 +349,10 @@ const main = async () => {
 
   // ---- the plain pages, so a real 404 page can exist without breaking them
   const plain = [
-    { route: "/shop", title: "كل المنتجات | Mobile Magic", description: "تصفح كل منتجات إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام." },
-    { route: "/about", title: "من نحن | Mobile Magic", description: "تعرف على Mobile Magic، متجر إكسسوارات الموبايل الأصلية في مصر، وضمان الاستبدال والاسترجاع والدفع عند الاستلام." },
-    { route: "/returns", title: "الاستبدال والاسترجاع | Mobile Magic", description: "سياسة الاستبدال والاسترجاع في Mobile Magic مصر: الشروط والمدة وطريقة الطلب." },
-    { route: "/contact", title: "تواصل معنا | Mobile Magic", description: `تواصل مع Mobile Magic على واتساب أو الهاتف ${STORE.phone}، أو زورنا في ${STORE.street}.` },
+    { route: "/shop", site: true, title: "كل المنتجات | Mobile Magic", description: "تصفح كل منتجات إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام." },
+    { route: "/about", site: true, title: "من نحن | Mobile Magic", description: "تعرف على Mobile Magic، متجر إكسسوارات الموبايل الأصلية في مصر، وضمان الاستبدال والاسترجاع والدفع عند الاستلام." },
+    { route: "/returns", site: true, title: "الاستبدال والاسترجاع | Mobile Magic", description: "سياسة الاستبدال والاسترجاع في Mobile Magic مصر: الشروط والمدة وطريقة الطلب." },
+    { route: "/contact", site: true, title: "تواصل معنا | Mobile Magic", description: `تواصل مع Mobile Magic على واتساب أو الهاتف ${STORE.phone}، أو زورنا في ${STORE.street}.` },
     { route: "/checkout", title: "إتمام الطلب | Mobile Magic", description: "إتمام الطلب في Mobile Magic مع الدفع عند الاستلام.", noindex: true },
     { route: "/cart", title: "سلة المشتريات | Mobile Magic", description: "سلة المشتريات في Mobile Magic.", noindex: true },
     { route: "/admin", title: "لوحة المتجر | Mobile Magic", description: "لوحة إدارة متجر Mobile Magic.", noindex: true },
@@ -365,6 +365,9 @@ const main = async () => {
         description: clip(page.description),
         canonical: `${siteUrl}${page.route}`,
         noindex: Boolean(page.noindex),
+        // Every indexable page names the shop and its search, so the nodes do
+        // not have to be guessed from whichever page a crawler lands on.
+        structured: page.site ? [organizationNode(), websiteNode()] : [],
       }),
     );
   }
