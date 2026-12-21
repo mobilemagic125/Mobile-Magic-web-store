@@ -3,6 +3,12 @@ name: Deploy to Cloudflare Pages
 on:
   push:
     branches: [main]
+  # 01:00 UTC is 03:00 in Cairo (Egypt is UTC+2 in winter). Egypt moves to
+  # UTC+3 for daylight saving between late April and late October, so during
+  # those months this run lands at 04:00 Cairo instead of 03:00 — still a quiet
+  # hour, which is why a fixed UTC cron is good enough here.
+  schedule:
+    - cron: "0 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,6 +23,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # A scheduled run may start from a commit that was the head when GitHub
+      # queued it. Before anything is built, move to whatever main is now, so a
+      # nightly build can never deploy an older tree over a newer commit.
+      - name: Build the current head of main
+        if: github.event_name == 'schedule'
+        run: |
+          git fetch --no-tags origin main
+          git reset --hard origin/main
+          git log --oneline -1
 
       - uses: pnpm/action-setup@v4
         with:
