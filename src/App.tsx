@@ -43,6 +43,7 @@ const StoreLayout = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/category/:slug" element={<Shop />} />
           <Route path="/product/:id" element={<ProductPage />} />
           <Route path="/checkout" element={<Checkout />} />
           {/* The cart lives at /checkout; /cart is the URL people guess, so send it there. */}

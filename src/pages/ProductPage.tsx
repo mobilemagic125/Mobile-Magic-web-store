@@ -305,7 +305,7 @@ const ProductPage = () => {
           <>
             <span aria-hidden="true">/</span>
             <Link
-              to={`/shop?category=${encodeURIComponent(product.category)}`}
+              to={`/category/${encodeURIComponent(product.category)}`}
               className="hover:text-primary transition"
             >
               {categoryName(categories, product.category)}
@@ -398,7 +398,7 @@ const ProductPage = () => {
                   <ProductImage
                     src={img}
                     className="w-full h-full object-contain"
-                    alt=""
+                    alt={`${product.name} — صورة ${idx + 1}`}
                     sizes="80px"
                     loading="lazy"
                   />
