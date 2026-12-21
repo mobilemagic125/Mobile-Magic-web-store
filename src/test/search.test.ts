@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildTokenFilter, searchTokens } from "@/lib/search";
+import { buildTokenFilter, emptyResultsCopy, searchTokens } from "@/lib/search";
 
 /**
  * The database does the real matching; these are the words the browser splits
@@ -30,5 +30,32 @@ describe("search words", () => {
     expect(buildTokenFilter("جراب", ["name_ar", "brand"])).toBe(
       "name_ar.ilike.%جراب%,brand.ilike.%جراب%",
     );
+  });
+});
+
+/**
+ * The empty screen. A customer who typed a word and got nothing used to read
+ * "no products match the current filters", which blamed a filter he never
+ * opened and never showed the word back.
+ */
+describe("empty search copy", () => {
+  it("says the customer's own word back when a search found nothing", () => {
+    const copy = emptyResultsCopy({ query: "جراب ايفون ٢٠" });
+    expect(copy.title).toContain("جراب ايفون ٢٠");
+    expect(copy.title).toContain("مفيش نتائج");
+    expect(copy.action).toContain("امسح البحث");
+    expect(copy.hint).toContain("اسم الماركة");
+  });
+
+  it("ignores a query of spaces and falls back to the filters wording", () => {
+    const copy = emptyResultsCopy({ query: "   ", hasFilters: true });
+    expect(copy.title).toBe("مفيش منتجات مطابقة للفلاتر الحالية");
+    expect(copy.action).toBe("عرض جميع المنتجات");
+  });
+
+  it("does not blame filters when neither a search nor a filter is on", () => {
+    const copy = emptyResultsCopy({});
+    expect(copy.title).not.toContain("الفلاتر");
+    expect(copy.hint.length).toBeGreaterThan(10);
   });
 });

@@ -21,6 +21,7 @@ import {
   useProducts,
 } from "@/hooks/useCatalog";
 import { buildPhoneModelIndex } from "@/lib/phone-models";
+import { emptyResultsCopy } from "@/lib/search";
 import PhoneModelPicker from "@/components/PhoneModelPicker";
 import type { ProductQuery, ProductSort } from "@/types/catalog";
 import ProductCard from "@/components/ProductCard";
@@ -85,6 +86,21 @@ const Shop = () => {
     }
     setSearchParams(next, { replace: true });
   };
+
+  // What the empty screen says depends on what the customer did: a search that
+  // found nothing is his word to fix, not a filter he never opened.
+  const emptyCopy = emptyResultsCopy({
+    query: searchQuery,
+    hasFilters: Boolean(
+      (activeCategory && activeCategory !== "all") ||
+        dealsOnly ||
+        wishlistOnly ||
+        modelParam ||
+        sortParam !== "featured" ||
+        minPriceParam ||
+        maxPriceParam,
+    ),
+  });
 
   const resetAllFilters = () => {
     setSearchParams(new URLSearchParams(), { replace: true });
@@ -637,10 +653,10 @@ const Shop = () => {
                   <Search size={28} />
                 </div>
                 <h2 className="text-lg font-bold text-foreground">
-                  مفيش منتجات مطابقة للفلاتر الحالية
+                  {emptyCopy.title}
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1.5 max-w-md mx-auto">
-                  جرب تقليل الفلاتر أو البحث بكلمة مختلفة مثل "iPhone" أو "باور بانك" أو "LITO".
+                  {emptyCopy.hint}
                 </p>
                 <button
                   type="button"
@@ -648,7 +664,7 @@ const Shop = () => {
                   className="mt-6 inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-primary-foreground font-bold px-6 py-3 rounded-xl transition"
                 >
                   <RotateCcw size={16} />
-                  <span>عرض جميع المنتجات</span>
+                  <span>{emptyCopy.action}</span>
                 </button>
               </div>
             )}
