@@ -29,8 +29,8 @@ export interface PlaceOrderResult {
 
 export type PlaceOrderOutcome =
   | { status: "recorded"; order: PlaceOrderResult }
-  | { status: "rejected"; message: string }
-  | { status: "failed"; message: string };
+  | { status: "rejected"; message: string; code?: string }
+  | { status: "failed"; message: string; code?: string };
 
 function newClientToken(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -57,10 +57,16 @@ export async function placeOrder(
   customer: PlaceOrderCustomer,
   items: CartItem[],
   clientToken: string,
+  turnstileToken?: string | null,
 ): Promise<PlaceOrderOutcome> {
   try {
     const { data, error } = await supabase.functions.invoke("place-order", {
-      body: { client_token: clientToken, customer, items: toLines(items) },
+      body: {
+        client_token: clientToken,
+        customer,
+        items: toLines(items),
+        turnstile_token: turnstileToken ?? null,
+      },
     });
 
     if (error) {
@@ -68,11 +74,11 @@ export async function placeOrder(
       const context = (error as { context?: Response }).context;
       if (context && typeof context.json === "function") {
         try {
-          const body = (await context.json()) as { error?: string; ok?: boolean };
+          const body = (await context.json()) as { error?: string; ok?: boolean; code?: string };
           if (body?.error) {
             return context.status >= 400 && context.status < 500
-              ? { status: "rejected", message: body.error }
-              : { status: "failed", message: body.error };
+              ? { status: "rejected", message: body.error, code: body.code }
+              : { status: "failed", message: body.error, code: body.code };
           }
         } catch {
           // fall through to the generic message

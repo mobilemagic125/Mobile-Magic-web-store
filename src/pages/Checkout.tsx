@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Trash2,
@@ -32,6 +32,47 @@ import type { Product } from "@/types/catalog";
 import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import ProductName from "@/components/ProductName";
 import ProductImage from "@/components/ProductImage";
+
+/**
+ * Turnstile on the checkout.
+ *
+ * The challenge is asked for only when the customer presses the order button,
+ * never on page load, so browsing the shop costs them nothing. In managed mode
+ * most people pass without seeing anything; only a suspicious visitor gets a
+ * widget to touch. The token it produces is checked by the place-order function
+ * before anything is written, and Turnstile tokens are single use.
+ */
+const TURNSTILE_SITE_KEY =
+  (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) ??
+  "0x4AAAAAAG6khFncBpgVzKFf";
+const TURNSTILE_SCRIPT =
+  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&hl=ar";
+
+let turnstileScript: Promise<void> | null = null;
+
+function loadTurnstile(): Promise<void> {
+  if (typeof window !== "undefined" && window.turnstile) return Promise.resolve();
+  if (turnstileScript) return turnstileScript;
+  turnstileScript = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = TURNSTILE_SCRIPT;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("turnstile script failed to load"));
+    document.head.appendChild(script);
+  });
+  return turnstileScript;
+}
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (element: HTMLElement, options: Record<string, unknown>) => string;
+      reset: (widgetId?: string) => void;
+    };
+  }
+}
 
 interface SubmittedOrder {
   reference: string;
@@ -73,6 +114,13 @@ const Checkout = () => {
   const [submittedOrder, setSubmittedOrder] = useState<SubmittedOrder | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  // The challenge is not loaded until the customer presses the order button.
+  const [turnstileVisible, setTurnstileVisible] = useState(false);
+  const [turnstileError, setTurnstileError] = useState("");
+  const [pendingToken, setPendingToken] = useState<string | null>(null);
+  const turnstileTokenRef = useRef<string | null>(null);
+  const turnstileBoxRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetRef = useRef<string | null>(null);
   // One token per checkout, reused on retry so the same order cannot be saved twice.
   const clientTokenRef = useRef<string>(createCheckoutToken());
 
@@ -102,7 +150,7 @@ const Checkout = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const submitOrder = async (options?: { retry?: boolean }) => {
+  const submitOrder = async (options?: { retry?: boolean; token?: string }) => {
     if (submitting) return;
     if (!options?.retry && !validate()) {
       toast.error("يرجى مراجعة البيانات المطلوبة");
@@ -121,12 +169,25 @@ const Checkout = () => {
       notes: notes.trim(),
     };
 
-    const outcome = await placeOrder(customer, items, clientTokenRef.current);
+    const outcome = await placeOrder(
+      customer,
+      items,
+      clientTokenRef.current,
+      options?.token ?? turnstileTokenRef.current,
+    );
     setSubmitting(false);
 
     if (outcome.status === "rejected") {
       setSubmitError(outcome.message);
       toast.error(outcome.message);
+      if (outcome.code === "turnstile_failed") {
+        // The token was missing, reused or expired. Start a fresh challenge so
+        // the customer's next press can go through instead of dead-ending.
+        turnstileTokenRef.current = null;
+        if (turnstileWidgetRef.current && window.turnstile) {
+          window.turnstile.reset(turnstileWidgetRef.current);
+        }
+      }
       // The server refused because a price or the stock moved. Pull the fresh
       // rows so the cart shows what is actually available before the retry.
       void Promise.all(items.map((item) => fetchProductBySku(item.product.sku)))
@@ -169,8 +230,67 @@ const Checkout = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void submitOrder();
+    if (submitting) return;
+    if (!validate()) {
+      toast.error("يرجى مراجعة البيانات المطلوبة");
+      return;
+    }
+    if (turnstileTokenRef.current) {
+      void submitOrder({ token: turnstileTokenRef.current });
+      return;
+    }
+    // First press: show the challenge now, and submit when it hands back a token.
+    setTurnstileError("");
+    setTurnstileVisible(true);
+    if (turnstileWidgetRef.current && window.turnstile) {
+      window.turnstile.reset(turnstileWidgetRef.current);
+    }
   };
+
+  // Draws the challenge the first time it is needed.
+  useEffect(() => {
+    if (!turnstileVisible) return;
+    let cancelled = false;
+    loadTurnstile()
+      .then(() => {
+        if (cancelled || !turnstileBoxRef.current || !window.turnstile) return;
+        if (turnstileWidgetRef.current) return;
+        turnstileWidgetRef.current = window.turnstile.render(turnstileBoxRef.current, {
+          sitekey: TURNSTILE_SITE_KEY,
+          language: "ar",
+          theme: "light",
+          callback: (token: string) => setPendingToken(token),
+          "error-callback": () => {
+            turnstileTokenRef.current = null;
+            setTurnstileError(
+              "التحقق من إنك مش روبوت فشل. اضغط تأكيد الطلب تاني، أو كلمنا على واتساب.",
+            );
+          },
+          "expired-callback": () => {
+            turnstileTokenRef.current = null;
+          },
+        });
+      })
+      .catch(() => {
+        setTurnstileError(
+          "تعذر تحميل أداة التحقق. راجع الاتصال واضغط تأكيد الطلب تاني، أو كلمنا على واتساب.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [turnstileVisible]);
+
+  // The token arrives asynchronously; submit from here so the order is sent with
+  // the details as they stand at that moment, not the ones from the first press.
+  useEffect(() => {
+    if (!pendingToken) return;
+    const token = pendingToken;
+    setPendingToken(null);
+    turnstileTokenRef.current = token;
+    void submitOrder({ token });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingToken]);
 
   if (submittedOrder) {
     const orderLines = submittedOrder.items
@@ -688,6 +808,20 @@ const Checkout = () => {
             {submitError && (
               <div className="bg-destructive/10 border border-destructive/25 rounded-xl p-3.5 text-sm font-bold text-destructive">
                 {submitError}
+              </div>
+            )}
+
+            {turnstileVisible && (
+              <div className="rounded-xl border border-border bg-muted/40 p-3">
+                <div ref={turnstileBoxRef} className="flex justify-center min-h-[65px]" />
+                <p className="mt-1 text-xs text-muted-foreground text-center">
+                  تحقق سريع إنك مش روبوت قبل تسجيل الطلب.
+                </p>
+                {turnstileError && (
+                  <p className="mt-2 text-xs font-bold text-destructive text-center">
+                    {turnstileError}
+                  </p>
+                )}
               </div>
             )}
 
