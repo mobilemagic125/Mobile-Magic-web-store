@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import {
   Search,
   SlidersHorizontal,
@@ -58,7 +58,11 @@ const Shop = () => {
   const { data: compatibilityValues = [] } = useCompatibilityFacets();
   const phoneModels = useMemo(() => buildPhoneModelIndex(compatibilityValues), [compatibilityValues]);
 
-  const activeCategory = searchParams.get("category") || "all";
+  // A category has two addresses: the real path the sitemap and the canonical
+  // use, and the older query link the header still sends. Both open the same
+  // list, and the path wins when both are present.
+  const { slug: categoryFromPath } = useParams();
+  const activeCategory = categoryFromPath || searchParams.get("category") || "all";
   const searchQuery = searchParams.get("q") || "";
   const dealsOnly =
     searchParams.get("deals") === "true" || searchParams.get("flash") === "true";
@@ -171,7 +175,20 @@ const Shop = () => {
           : "جميع المنتجات";
 
   const seoTitle = `${pageHeading} | Mobile Magic`;
-  const seoDescription = `تصفح منتجات إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام.`;
+  const categoryTotal =
+    activeCategory !== "all" && categoryCounts
+      ? (categoryCounts as Record<string, number>)[activeCategory]
+      : undefined;
+  const seoDescription =
+    activeCategory !== "all" && typeof categoryTotal === "number"
+      ? `${categoryTotal} منتج من ${pageHeading} في متجر Mobile Magic مصر، بأسعار مناسبة مع شحن لكل المحافظات والدفع عند الاستلام.`
+      : `تصفح منتجات إكسسوارات الموبايل الأصلية في Mobile Magic مصر بأفضل الأسعار مع شحن سريع والدفع عند الاستلام.`;
+  // A category page is its own page; everything else on the shop is a view of
+  // the catalogue and points its canonical at /shop.
+  const seoCanonical =
+    activeCategory !== "all" && !searchQuery && !dealsOnly && !wishlistOnly
+      ? `/category/${encodeURIComponent(activeCategory)}`
+      : "/shop";
 
   const renderFilterControls = () => (
     <div className="space-y-6">
@@ -349,7 +366,7 @@ const Shop = () => {
 
   return (
     <div className="pb-12">
-      <SEO title={seoTitle} description={seoDescription} canonicalPath="/shop" />
+      <SEO title={seoTitle} description={seoDescription} canonicalPath={seoCanonical} />
 
       {/* Clean Shop Header Banner */}
       <div className="surface-dark text-white border-b border-white/10">
