@@ -513,11 +513,20 @@ export async function fetchCompatibilityFacets(): Promise<string[]> {
  * the row with four products at the same price. Ranking by what the shopper
  * actually keeps puts the real deals on top.
  */
+/**
+ * The columns the deals row reads. The row is ranked from a pool of every
+ * discounted product, so the pool carries descriptions and search text for
+ * rows that never reach a card; selecting `*` sent all of it on every home
+ * page load. Only what mapProductRow and ProductCard use is requested here.
+ */
+const DEAL_POOL_COLUMNS =
+  "sku,name_ar,brand,category_slug,product_type,price_egp,compare_price_egp,image_url,compatibility,stock,is_active";
+
 export async function fetchTopDeals(limit = 4, pool = 60): Promise<Product[]> {
   ensureConfigured();
   const { data, error } = await supabase
     .from("products")
-    .select("*")
+    .select(DEAL_POOL_COLUMNS)
     .not("is_active", "is", false)
     .not("compare_price_egp", "is", null)
     .order("compare_price_egp", { ascending: false, nullsFirst: false })
