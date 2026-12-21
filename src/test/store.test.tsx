@@ -372,7 +372,7 @@ describe("Storefront UI against the live data layer", () => {
     );
   });
 
-  it("renders a product page without ratings, sold counts or review counts", async () => {
+  it("renders a product page with a deliberate empty review state", async () => {
     renderWithProviders(
       <Routes>
         <Route path="/product/:id" element={<ProductPage />} />
@@ -386,7 +386,10 @@ describe("Storefront UI against the live data layer", () => {
     expect(screen.getByText("متوافق مع")).toBeInTheDocument();
     expect(screen.getAllByText("USB-C").length).toBeGreaterThan(0);
     expect(screen.queryByText(/تم بيع/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/تقييم/)).not.toBeInTheDocument();
+    // Reviews are allowed, but nothing is invented for a product nobody
+    // reviewed: the section says so instead of drawing hollow stars.
+    expect(await screen.findByText("لسه مفيش تقييمات على المنتج ده")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /من 5 نجوم/ })).not.toBeInTheDocument();
     expect(screen.getAllByText("أضف إلى السلة").length).toBeGreaterThan(0);
   });
 

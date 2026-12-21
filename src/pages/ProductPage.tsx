@@ -40,6 +40,10 @@ import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import { brandContradictsName } from "@/lib/brand";
 import ProductName from "@/components/ProductName";
 import ProductImage from "@/components/ProductImage";
+import ProductReviews from "@/components/ProductReviews";
+import StarRating from "@/components/StarRating";
+import { useProductRating } from "@/hooks/useReviews";
+import { formatAverage, reviewCountLabel } from "@/lib/reviews";
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -49,6 +53,8 @@ const ProductPage = () => {
   const { data: categories = [] } = useCategories();
   const { data: product, isLoading, isError, error } = useProduct(id);
   const { data: relatedProducts = [] } = useRelatedProducts(product);
+  // The card line: one count and one mean, batched with every other card.
+  const rating = useProductRating(product?.sku);
 
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
@@ -213,6 +219,18 @@ const ProductPage = () => {
       ...(!brandIsMisleading && product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
       sku: product.sku,
       ...(product.image && product.image !== "/placeholder.svg" ? { image: [product.image] } : {}),
+      // Google only gets a rating when real customers left one.
+      ...(rating && rating.count > 0
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: formatAverage(rating.average),
+              reviewCount: rating.count,
+              bestRating: 5,
+              worstRating: 1,
+            },
+          }
+        : {}),
       offers: {
         "@type": "Offer",
         ...(siteUrl ? { url: productUrl } : {}),
@@ -413,6 +431,20 @@ const ProductPage = () => {
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             <ProductName name={product.name} lines={0} />
           </h1>
+
+          {/* Rating: only when the product actually has reviews. */}
+          {rating && rating.count > 0 && (
+            <a
+              href="#reviews"
+              className="inline-flex items-center gap-2 -mt-1 text-sm hover:underline decoration-primary/40 underline-offset-4"
+            >
+              <StarRating value={rating.average} size={15} />
+              <span className="font-bold text-foreground tabular-price">
+                {formatAverage(rating.average)}
+              </span>
+              <span className="text-muted-foreground">· {reviewCountLabel(rating.count)}</span>
+            </a>
+          )}
 
           {/* Price Block */}
           <div className="bg-card border border-border rounded-2xl p-4 sm:p-5 shadow-soft">
@@ -635,6 +667,9 @@ const ProductPage = () => {
           </TabsContent>
         </Tabs>
       </section>
+
+      {/* Reviews */}
+      <ProductReviews sku={product.sku} productName={product.name} />
 
       {/* Related Products */}
       {relatedProducts.length > 0 && (

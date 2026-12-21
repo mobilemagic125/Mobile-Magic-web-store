@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ShoppingBag, Check, Heart } from "lucide-react";
+import { ShoppingBag, Check, Heart, Star } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import type { Product } from "@/types/catalog";
@@ -10,6 +10,8 @@ import { countedNoun, PIECE_FORMS } from "@/lib/arabic";
 import { brandContradictsName } from "@/lib/brand";
 import ProductName from "@/components/ProductName";
 import ProductImage from "@/components/ProductImage";
+import { useProductRating } from "@/hooks/useReviews";
+import { formatAverage } from "@/lib/reviews";
 
 interface ProductCardProps {
   product: Product;
@@ -21,6 +23,8 @@ const ProductCard = ({ product }: ProductCardProps) => {
   const [added, setAdded] = useState(false);
 
   const wishlisted = isWishlisted(product.sku);
+  // Nothing is drawn for a product nobody has reviewed yet.
+  const rating = useProductRating(product.sku);
   const priceMissing = product.price <= 0;
   const outOfStock = !priceMissing && product.stock <= 0;
   const purchasable = isPurchasable(product);
@@ -129,6 +133,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
             <ProductName name={product.name} lines={2} />
           </h3>
         </Link>
+
+        {rating && rating.count > 0 && (
+          <div className="flex items-center gap-1 mb-2.5 -mt-1" dir="ltr">
+            <Star size={12} className="text-amber-400" fill="currentColor" strokeWidth={0} />
+            <span className="text-[11px] font-bold text-foreground tabular-price">
+              {formatAverage(rating.average)}
+            </span>
+            <span className="text-[11px] text-muted-foreground tabular-price">
+              ({rating.count})
+            </span>
+          </div>
+        )}
 
         {/* Price + Action */}
         <div className="pt-2.5 border-t border-border/60 flex items-end justify-between gap-2">

@@ -247,9 +247,107 @@ export type Database = {
         }
         Relationships: []
       }
+      review_settings: {
+        Row: {
+          id: boolean
+          auto_publish: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          auto_publish?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          auto_publish?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      product_reviews: {
+        Row: {
+          id: string
+          order_id: string
+          sku: string
+          rating: number
+          body: string | null
+          author_name: string
+          customer_key: string
+          status: string
+          admin_reply: string | null
+          admin_reply_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          sku: string
+          rating: number
+          body?: string | null
+          author_name: string
+          customer_key: string
+          status?: string
+          admin_reply?: string | null
+          admin_reply_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          sku?: string
+          rating?: number
+          body?: string | null
+          author_name?: string
+          customer_key?: string
+          status?: string
+          admin_reply?: string | null
+          admin_reply_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_sku_fkey"
+            columns: ["sku"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["sku"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      product_ratings: {
+        Row: {
+          sku: string | null
+          review_count: number | null
+          average_rating: number | null
+        }
+        Relationships: []
+      }
+      product_reviews_public: {
+        Row: {
+          id: string | null
+          sku: string | null
+          rating: number | null
+          body: string | null
+          author_name: string | null
+          admin_reply: string | null
+          admin_reply_at: string | null
+          created_at: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       desk_sales: {
@@ -305,6 +403,24 @@ export type Database = {
           p_sort?: string
           p_limit?: number
           p_offset?: number
+        }
+        Returns: Json
+      }
+      review_author_name: {
+        Args: { p_name: string }
+        Returns: string
+      }
+      review_phone_key: {
+        Args: { p_phone: string }
+        Returns: string
+      }
+      submit_product_review: {
+        Args: {
+          p_reference: string
+          p_phone: string
+          p_sku: string
+          p_rating: number
+          p_body?: string | null
         }
         Returns: Json
       }
