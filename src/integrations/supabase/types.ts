@@ -247,6 +247,24 @@ export type Database = {
         }
         Relationships: []
       }
+      review_settings: {
+        Row: {
+          id: boolean
+          auto_publish: boolean
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          auto_publish?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          auto_publish?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_reviews: {
         Row: {
           id: string

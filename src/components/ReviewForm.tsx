@@ -40,6 +40,7 @@ const ReviewForm = ({ open, onOpenChange, sku, productName }: ReviewFormProps) =
   const [errors, setErrors] = useState<ReviewDraftErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [resultStatus, setResultStatus] = useState<"pending" | "published">("pending");
   const mutation = useSubmitReview(sku);
 
   // A reopened form starts clean: no leftovers from the last attempt.
@@ -70,6 +71,7 @@ const ReviewForm = ({ open, onOpenChange, sku, productName }: ReviewFormProps) =
       reference: normalizeOrderReference(draft.reference),
     });
     if (result.ok) {
+      setResultStatus(result.status === "published" ? "published" : "pending");
       setDone(true);
       return;
     }
@@ -85,10 +87,12 @@ const ReviewForm = ({ open, onOpenChange, sku, productName }: ReviewFormProps) =
               <CheckCircle2 size={28} />
             </div>
             <DialogTitle className="text-lg font-bold text-foreground mb-1">
-              تم نشر تقييمك
+              {resultStatus === "published" ? "تم نشر تقييمك" : "تم إرسال تقييمك"}
             </DialogTitle>
             <p className="text-sm text-muted-foreground leading-relaxed mb-5">
-              شكراً على وقتك — التقييم بقى ظاهر على صفحة المنتج.
+              {resultStatus === "published"
+                ? "شكراً على وقتك — التقييم بقى ظاهر على صفحة المنتج."
+                : "شكراً على وقتك — التقييم وصلنا وهينشر على صفحة المنتج بعد مراجعة المتجر."}
             </p>
             <button
               type="button"

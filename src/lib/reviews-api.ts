@@ -18,6 +18,8 @@ import type {
   ProductRating,
   ProductReview,
   ReviewDraft,
+  ReviewSettings,
+  ReviewStatus,
   ReviewSubmitResult,
 } from "@/types/reviews";
 
@@ -135,13 +137,18 @@ export async function submitProductReview(draft: ReviewDraft & { sku: string }):
     return { ok: false, code: "unknown" };
   }
 
-  const answer = (data ?? {}) as { ok?: boolean; code?: string; review?: PublicReviewRow };
+  const answer = (data ?? {}) as {
+    ok?: boolean;
+    code?: string;
+    review?: PublicReviewRow & { status?: string };
+  };
   if (!answer.ok) {
     return { ok: false, code: (answer.code as ReviewSubmitResult["code"]) ?? "unknown" };
   }
 
   return {
     ok: true,
+    status: (answer.review?.status as ReviewStatus) ?? "pending",
     review: answer.review ? mapReview({ ...answer.review, sku: draft.sku }) : undefined,
   };
 }
@@ -180,8 +187,27 @@ export async function fetchAllReviews(limit = 200): Promise<AdminReview[]> {
   });
 }
 
-/** Hides or shows a review. The customer's text is not touched. */
-export async function setReviewStatus(id: string, status: "published" | "hidden"): Promise<void> {
+/** The shop's moderation switch: do new reviews publish on their own? */
+export async function fetchReviewSettings(): Promise<ReviewSettings> {
+  if (!isSupabaseConfigured) return { autoPublish: false };
+  const { data, error } = await supabase
+    .from("review_settings")
+    .select("auto_publish")
+    .maybeSingle();
+  if (error) throw new ReviewError(friendlyError(error.message));
+  return { autoPublish: Boolean((data as { auto_publish?: boolean } | null)?.auto_publish) };
+}
+
+export async function setAutoPublish(autoPublish: boolean): Promise<void> {
+  const { error } = await supabase
+    .from("review_settings")
+    .update({ auto_publish: autoPublish })
+    .eq("id", true);
+  if (error) throw new ReviewError(friendlyError(error.message));
+}
+
+/** Approves, hides or shows a review. The customer's text is not touched. */
+export async function setReviewStatus(id: string, status: ReviewStatus): Promise<void> {
   const { error } = await supabase.from("product_reviews").update({ status }).eq("id", id);
   if (error) throw new ReviewError(friendlyError(error.message));
 }

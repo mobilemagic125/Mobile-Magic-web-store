@@ -1,52 +1,62 @@
 import { useMemo, useState } from "react";
-import { Eye, EyeOff, Loader2, MessageSquareQuote, Reply, Star } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2, MessageSquareQuote, Reply, Star } from "lucide-react";
 import { toast } from "sonner";
 import StarRating from "@/components/StarRating";
-import { useAllReviews, useReviewModeration } from "@/hooks/useReviews";
+import { useAllReviews, useReviewModeration, useReviewSettings } from "@/hooks/useReviews";
 import { formatReviewDate, reviewCountLabel } from "@/lib/reviews";
-import type { AdminReview } from "@/types/reviews";
+import type { AdminReview, ReviewStatus } from "@/types/reviews";
 
-type Filter = "all" | "published" | "hidden";
+type Filter = "all" | "pending" | "published" | "hidden";
 
 const FILTERS: { id: Filter; label: string }[] = [
+  { id: "pending", label: "منتظرة" },
+  { id: "published", label: "منشورة" },
+  { id: "hidden", label: "مخفية" },
   { id: "all", label: "الكل" },
-  { id: "published", label: "المنشورة" },
-  { id: "hidden", label: "المخفية" },
 ];
 
 /**
  * Reviews in the owner's desk.
  *
- * He can see every review with the order it came from, hide one from the store,
- * and answer it. The text itself is the customer's: it cannot be edited here,
- * and the database refuses any change to it.
+ * A new review arrives as «منتظرة» and stays invisible in the store until he
+ * approves it here. The switch at the top decides whether new reviews skip
+ * that wait; it is the shop's one moderation setting, not a different build.
+ *
+ * The text is the customer's: it cannot be edited here, and the database
+ * refuses any change to it.
  */
 const ReviewsPanel = () => {
   const { data: reviews = [], isLoading, isError, error } = useAllReviews(true);
-  const { status, reply } = useReviewModeration();
-  const [filter, setFilter] = useState<Filter>("all");
+  const { data: settings } = useReviewSettings(true);
+  const { status, reply, autoPublish } = useReviewModeration();
+  const [filter, setFilter] = useState<Filter>("pending");
   const [replyFor, setReplyFor] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
-
-  const shown = useMemo(
-    () => (filter === "all" ? reviews : reviews.filter((review) => review.status === filter)),
-    [reviews, filter],
-  );
 
   const counts = useMemo(
     () => ({
       all: reviews.length,
+      pending: reviews.filter((review) => review.status === "pending").length,
       published: reviews.filter((review) => review.status === "published").length,
       hidden: reviews.filter((review) => review.status === "hidden").length,
     }),
     [reviews],
   );
 
-  const toggleStatus = async (review: AdminReview) => {
-    const next = review.status === "published" ? "hidden" : "published";
+  const shown = useMemo(
+    () => (filter === "all" ? reviews : reviews.filter((review) => review.status === filter)),
+    [reviews, filter],
+  );
+
+  const changeStatus = async (review: AdminReview, next: ReviewStatus) => {
+    const messages: Record<ReviewStatus, string> = {
+      published: "التقييم اتنشر في المتجر",
+      hidden: "التقييم اتخفى من المتجر",
+      pending: "التقييم رجع للمراجعة",
+    };
     try {
       await status.mutateAsync({ id: review.id, next });
-      toast.success(next === "hidden" ? "التقييم اتخفى من المتجر" : "التقييم رجع ظاهر في المتجر");
+      toast.success(messages[next]);
     } catch {
       toast.error("تعذر تغيير حالة التقييم. جرّب تاني.");
     }
@@ -63,8 +73,48 @@ const ReviewsPanel = () => {
     }
   };
 
+  const toggleAutoPublish = async () => {
+    const next = !settings?.autoPublish;
+    try {
+      await autoPublish.mutateAsync(next);
+      toast.success(
+        next
+          ? "التقييمات الجديدة هتنشر على طول، وتقدر تخفي أي تقييم بعد كده."
+          : "التقييمات الجديدة هتستنى موافقتك الأول.",
+      );
+    } catch {
+      toast.error("تعذر تغيير الإعداد. جرّب تاني.");
+    }
+  };
+
   return (
     <div>
+      {/* The one moderation switch. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-card border border-border rounded-2xl p-3.5 mb-4">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-foreground">نشر التقييمات تلقائياً</p>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            {settings?.autoPublish
+              ? "أي تقييم جديد بيظهر على طول. تقدر تخفيه بعد كده."
+              : "التقييمات الجديدة بتستنى موافقتك قبل ما تظهر في المتجر."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void toggleAutoPublish()}
+          disabled={autoPublish.isPending || !settings}
+          aria-pressed={Boolean(settings?.autoPublish)}
+          className={`inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-sm font-bold border transition disabled:opacity-60 ${
+            settings?.autoPublish
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-card text-foreground border-border"
+          }`}
+        >
+          {autoPublish.isPending && <Loader2 size={14} className="animate-spin" />}
+          {settings?.autoPublish ? "شغال" : "مقفول"}
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {FILTERS.map(({ id, label }) => (
           <button
@@ -103,8 +153,8 @@ const ReviewsPanel = () => {
           </div>
           <h3 className="text-base font-bold text-foreground mb-1.5">مفيش تقييمات لسه</h3>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto">
-            أول ما عميل يقيّم منتج اشتراه، التقييم هيظهر هنا. التقييمات بتتقبل بس من طلبات
-            حقيقية، ومفيش أي تقييم بيتضاف من عندنا.
+            أول ما عميل يقيّم منتج اشتراه، التقييم هيظهر هنا للمراجعة. التقييمات بتتقبل بس من
+            طلبات حقيقية، ومفيش أي تقييم بيتضاف من عندنا.
           </p>
         </div>
       )}
@@ -145,10 +195,16 @@ const ReviewsPanel = () => {
                     className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
                       review.status === "published"
                         ? "bg-success/10 text-success"
-                        : "bg-muted text-muted-foreground"
+                        : review.status === "pending"
+                          ? "bg-warning/15 text-amber-800"
+                          : "bg-muted text-muted-foreground"
                     }`}
                   >
-                    {review.status === "published" ? "ظاهر في المتجر" : "مخفي"}
+                    {review.status === "published"
+                      ? "ظاهر في المتجر"
+                      : review.status === "pending"
+                        ? "منتظر موافقتك"
+                        : "مخفي"}
                   </span>
                 </div>
 
@@ -211,6 +267,17 @@ const ReviewsPanel = () => {
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 mt-3 flex-wrap">
+                    {review.status === "pending" && (
+                      <button
+                        type="button"
+                        onClick={() => void changeStatus(review, "published")}
+                        disabled={status.isPending}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60"
+                      >
+                        <Check size={14} />
+                        اعتماد ونشر
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -222,15 +289,27 @@ const ReviewsPanel = () => {
                       <Reply size={14} />
                       {review.adminReply ? "تعديل الرد" : "رد"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => void toggleStatus(review)}
-                      disabled={status.isPending}
-                      className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
-                    >
-                      {review.status === "published" ? <EyeOff size={14} /> : <Eye size={14} />}
-                      {review.status === "published" ? "إخفاء" : "إظهار"}
-                    </button>
+                    {review.status === "published" ? (
+                      <button
+                        type="button"
+                        onClick={() => void changeStatus(review, "hidden")}
+                        disabled={status.isPending}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
+                      >
+                        <EyeOff size={14} />
+                        إخفاء
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void changeStatus(review, "published")}
+                        disabled={status.isPending}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-border bg-card text-xs font-bold disabled:opacity-60"
+                      >
+                        <Eye size={14} />
+                        إظهار
+                      </button>
+                    )}
                     <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                       <Star size={11} /> {review.rating} من 5
                     </span>
@@ -244,8 +323,8 @@ const ReviewsPanel = () => {
 
       {reviews.length > 0 && (
         <p className="text-[11px] text-muted-foreground mt-4 text-center">
-          {reviewCountLabel(reviews.length)} — الإخفاء بيشيل التقييم من صفحة المنتج ومن متوسط
-          النجوم، والنص بيفضل زي ما العميل كتبه.
+          {reviewCountLabel(reviews.length)} — التقييم المخفي أو المنتظر بيطلع من صفحة المنتج ومن
+          متوسط النجوم، والنص بيفضل زي ما العميل كتبه.
         </p>
       )}
     </div>

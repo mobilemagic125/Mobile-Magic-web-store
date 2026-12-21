@@ -29,8 +29,10 @@ export interface ProductReview {
 }
 
 /** A review as the owner sees it in the desk, with the order it belongs to. */
+export type ReviewStatus = "pending" | "published" | "hidden";
+
 export interface AdminReview extends ProductReview {
-  status: "published" | "hidden";
+  status: ReviewStatus;
   orderId: string;
   orderReference: string | null;
   productName: string | null;
@@ -57,7 +59,14 @@ export type ReviewErrorCode =
 export interface ReviewSubmitResult {
   ok: boolean;
   code?: ReviewErrorCode;
+  /** Where the review landed: the desk first, or straight to the product page. */
+  status?: ReviewStatus;
   review?: ProductReview;
+}
+
+/** The shop's one moderation switch. */
+export interface ReviewSettings {
+  autoPublish: boolean;
 }
 
 /** What the customer filled in on the review form. */

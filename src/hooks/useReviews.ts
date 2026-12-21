@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAllReviews,
   fetchProductReviews,
+  fetchReviewSettings,
+  setAutoPublish,
   setReviewReply,
   setReviewStatus,
   submitProductReview,
@@ -20,6 +22,7 @@ const TWO_MINUTES = 2 * 60_000;
 export const reviewKeys = {
   product: (sku: string) => ["reviews", "product", sku] as const,
   desk: ["reviews", "desk"] as const,
+  settings: ["reviews", "settings"] as const,
 };
 
 /**
@@ -74,6 +77,15 @@ export function useAllReviews(enabled: boolean) {
   });
 }
 
+export function useReviewSettings(enabled: boolean) {
+  return useQuery({
+    queryKey: reviewKeys.settings,
+    queryFn: fetchReviewSettings,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
 export function useReviewModeration() {
   const queryClient = useQueryClient();
   const refresh = () => {
@@ -84,9 +96,16 @@ export function useReviewModeration() {
   };
 
   const status = useMutation({
-    mutationFn: ({ id, next }: { id: string; next: "published" | "hidden" }) =>
+    mutationFn: ({ id, next }: { id: string; next: "pending" | "published" | "hidden" }) =>
       setReviewStatus(id, next),
     onSuccess: refresh,
+  });
+
+  const autoPublish = useMutation({
+    mutationFn: (next: boolean) => setAutoPublish(next),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: reviewKeys.settings });
+    },
   });
 
   const reply = useMutation({
@@ -94,5 +113,5 @@ export function useReviewModeration() {
     onSuccess: refresh,
   });
 
-  return { status, reply };
+  return { status, reply, autoPublish };
 }
