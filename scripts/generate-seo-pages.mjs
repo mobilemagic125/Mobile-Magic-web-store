@@ -129,10 +129,13 @@ function head({
 }
 
 function writePage(routePath, headHtml) {
+  // A flat file per route, not a directory with an index.html: Pages answers
+  // /shop from shop.html directly, where a directory would 308 to /shop/ and
+  // put the address out of step with its own canonical.
   const target =
     routePath === "/"
       ? path.join(DIST, "index.html")
-      : path.join(DIST, routePath.replace(/^\//, ""), "index.html");
+      : path.join(DIST, `${routePath.replace(/^\//, "")}.html`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, shell.replace(new RegExp(`${START}[\\s\\S]*?${END}`), headHtml), "utf8");
 }
