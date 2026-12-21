@@ -339,6 +339,20 @@ const main = async () => {
               availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
               itemCondition: "https://schema.org/NewCondition",
               seller: { "@id": `${siteUrl}/#organization` },
+              // The returns page: 14 days for any reason at no cost, 30 days
+              // for a defect. Schema.org carries one number of days, so the
+              // markup states the unconditional window and links the page that
+              // states the longer one.
+              hasMerchantReturnPolicy: {
+                "@type": "MerchantReturnPolicy",
+                applicableCountry: "EG",
+                returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+                merchantReturnDays: 14,
+                returnFees: "https://schema.org/FreeReturn",
+                customerRemorseReturnFees: "https://schema.org/FreeReturn",
+                itemDefectReturnFees: "https://schema.org/FreeReturn",
+                merchantReturnLink: `${siteUrl}/returns`,
+              },
             },
           },
           productBreadcrumb(product, categoryName, canonical),

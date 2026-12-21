@@ -239,6 +239,22 @@ const ProductPage = () => {
         availability:
           product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         itemCondition: "https://schema.org/NewCondition",
+        // The returns page: 14 days from delivery for any reason at no cost,
+        // and 30 days where the item is defective or not as described.
+        // Schema.org carries one number of days, so the markup states the
+        // unconditional window (the stricter of the two) and links the page
+        // that states the longer one; a customer is never promised more than
+        // the shop gives.
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "EG",
+          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+          merchantReturnDays: 14,
+          returnFees: "https://schema.org/FreeReturn",
+          customerRemorseReturnFees: "https://schema.org/FreeReturn",
+          itemDefectReturnFees: "https://schema.org/FreeReturn",
+          ...(siteUrl ? { merchantReturnLink: `${siteUrl}/returns` } : {}),
+        },
       },
     },
     ...(siteUrl
