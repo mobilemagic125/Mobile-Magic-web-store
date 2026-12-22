@@ -94,6 +94,8 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
   const [uploading, setUploading] = useState(false);
   const [visible, setVisible] = useState(product.is_active);
   const [busyVisibility, setBusyVisibility] = useState(false);
+  const [deleteAsk, setDeleteAsk] = useState(false);
+  const [deleteTyped, setDeleteTyped] = useState("");
   const [changes, setChanges] = useState<ProductChangeRow[]>([]);
   const [gallery, setGallery] = useState<DeskProductImage[]>([]);
   const [galleryBusy, setGalleryBusy] = useState(false);
@@ -167,9 +169,11 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
     }
   };
 
+  const deleteArmed =
+    deleteTyped.trim().toLowerCase() === String(product.sku ?? "").trim().toLowerCase();
+
   const handleDelete = async () => {
-    const label = product.name_ar ?? product.sku;
-    if (!window.confirm(`حذف "${label}" نهائي؟ الطلبات القديمة مش هتتأثر.`)) return;
+    if (!deleteArmed) return;
     setGalleryBusy(true);
     try {
       await deleteProduct(product.sku);
@@ -285,7 +289,10 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
             </button>
             <button
               type="button"
-              onClick={() => void handleDelete()}
+              onClick={() => {
+                setDeleteAsk(true);
+                setDeleteTyped("");
+              }}
               disabled={galleryBusy}
               aria-label="حذف المنتج"
               className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-destructive/40 text-destructive flex items-center justify-center disabled:opacity-60"
@@ -302,6 +309,48 @@ const ProductEditor = ({ product, onClose, onSaved, onCopy }: EditorProps) => {
             </button>
           </div>
         </div>
+
+        {deleteAsk && (
+          <div className="px-5 pt-4">
+            <div className="border border-destructive/40 rounded-2xl p-3.5 space-y-2">
+              <p className="text-sm font-bold text-destructive">حذف المنتج نهائي</p>
+              <p className="text-[11px] text-muted-foreground">
+                اكتب كود المنتج{" "}
+                <span dir="ltr" className="font-bold text-foreground">
+                  {product.sku}
+                </span>{" "}
+                عشان تتأكد. الطلبات القديمة مش هتتأثر.
+              </p>
+              <input
+                value={deleteTyped}
+                onChange={(event) => setDeleteTyped(event.target.value)}
+                dir="ltr"
+                placeholder={product.sku ?? ""}
+                className="w-full h-11 rounded-xl border border-border bg-background px-3 text-sm"
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleDelete()}
+                  disabled={!deleteArmed || galleryBusy}
+                  className="flex-1 h-11 rounded-xl bg-destructive text-destructive-foreground text-sm font-bold disabled:opacity-50"
+                >
+                  احذف نهائي
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteAsk(false);
+                    setDeleteTyped("");
+                  }}
+                  className="h-11 px-4 rounded-xl border border-border text-sm font-bold"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="px-5 py-4 space-y-4">
           <div className="flex items-center gap-3">
@@ -609,6 +658,7 @@ const GAP_FILTERS: { id: string; label: string; countKey: keyof DeskGaps }[] = [
   { id: "no_compat", label: "بدون متوافق مع", countKey: "no_compat" },
   { id: "no_desc", label: "بدون وصف", countKey: "no_desc" },
   { id: "price_le_1", label: "سعر ١ أو أقل", countKey: "price_le_1" },
+  { id: "hidden", label: "متخبي", countKey: "hidden" },
 ];
 
 interface Props {
