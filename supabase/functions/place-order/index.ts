@@ -33,6 +33,39 @@ const MAX_QUANTITY_PER_LINE = 20;
 
 // Nothing longer than a real person types. A minimum was checked before; without
 // a maximum one request can put megabytes into the order row and the alert email.
+// Turnstile: the human check in front of the order button. The secret lives in
+// the function's environment (TURNSTILE_SECRET_KEY), never in the site.
+const TURNSTILE_SECRET = Deno.env.get("TURNSTILE_SECRET_KEY") ?? "";
+const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+/**
+ * Checks a Turnstile token with Cloudflare. Tokens are single use: a second
+ * verification of the same token is refused by Cloudflare as a duplicate.
+ */
+async function turnstilePasses(token: string, ip: string): Promise<boolean> {
+  if (!TURNSTILE_SECRET || !token) return false;
+  try {
+    const form = new URLSearchParams();
+    form.set("secret", TURNSTILE_SECRET);
+    form.set("response", token);
+    if (ip) form.set("remoteip", ip);
+    const response = await fetch(TURNSTILE_VERIFY_URL, { method: "POST", body: form });
+    if (!response.ok) {
+      console.error("turnstile verify http", response.status);
+      return false;
+    }
+    const result = (await response.json()) as { success?: boolean; "error-codes"?: string[] };
+    if (result.success !== true) {
+      console.error("turnstile rejected", JSON.stringify(result["error-codes"] ?? []));
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("turnstile verify failed", error instanceof Error ? error.message : String(error));
+    return false;
+  }
+}
+
 const MAX_NAME = 80;
 const MAX_PHONE = 20;
 const MAX_GOVERNORATE = 40;
@@ -409,6 +442,26 @@ serve(async (req) => {
       429,
       "too_many_requests",
       "وصلنا طلبات كتير من نفس الاتصال دلوقتي. جرّب تاني بعد شوية أو كلمنا على واتساب.",
+    );
+  }
+
+  // A human check before anything is written. A missing, expired or reused
+  // token is refused here, ahead of the order function, so a failed challenge
+  // can never take stock or create an order.
+  const turnstileToken = text(payload.turnstile_token);
+  if (!TURNSTILE_SECRET) {
+    console.error("TURNSTILE_SECRET_KEY is not set");
+    return fail(
+      503,
+      "turnstile_unavailable",
+      "خدمة تأكيد الطلب مش متاحة دلوقتي. كلمنا على واتساب ونكمل طلبك.",
+    );
+  }
+  if (!(await turnstilePasses(turnstileToken, ip))) {
+    return fail(
+      403,
+      "turnstile_failed",
+      "التحقق من إنك مش روبوت محتاج يتعمل تاني. اضغط تأكيد الطلب مرة كمان.",
     );
   }
 
