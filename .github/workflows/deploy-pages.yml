@@ -3,12 +3,21 @@ name: Deploy to Cloudflare Pages
 on:
   push:
     branches: [main]
-  # 01:00 UTC is 03:00 in Cairo (Egypt is UTC+2 in winter). Egypt moves to
-  # UTC+3 for daylight saving between late April and late October, so during
-  # those months this run lands at 04:00 Cairo instead of 03:00 — still a quiet
-  # hour, which is why a fixed UTC cron is good enough here.
+  # Two slots, both deliberately off the hour.
+  #
+  # GitHub delays or drops scheduled runs under load, and the top of the hour is
+  # the worst minute to ask for: the first 01:00 UTC slot never fired. Asking at
+  # :17 costs nothing and avoids the crowd, and a second slot at 07:17 UTC means
+  # a night that gets dropped still lands before the day starts. Two builds a day
+  # is free at this size.
+  #
+  # 01:17 UTC = 03:17 Cairo, 07:17 UTC = 09:17 Cairo. Egypt is UTC+2 in winter
+  # and moves to UTC+3 between late April and late October, so during those
+  # months the runs land an hour later in Cairo: 04:17 and 10:17. Both are still
+  # quiet hours, which is why a fixed UTC cron is good enough.
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "17 1 * * *"
+    - cron: "17 7 * * *"
   workflow_dispatch:
 
 permissions:
