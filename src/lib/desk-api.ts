@@ -119,6 +119,7 @@ export async function fetchDeskSummary(): Promise<DeskSummary> {
 
 export interface DeskGaps {
   total: number;
+  hidden: number;
   no_image: number;
   no_brand: number;
   no_compat: number;
@@ -133,6 +134,7 @@ export async function fetchDeskGaps(): Promise<DeskGaps> {
   const raw = (data ?? {}) as Record<string, unknown>;
   return {
     total: toNumber(raw.total),
+    hidden: toNumber(raw.hidden),
     no_image: toNumber(raw.no_image),
     no_brand: toNumber(raw.no_brand),
     no_compat: toNumber(raw.no_compat),
