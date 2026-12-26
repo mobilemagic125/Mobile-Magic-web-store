@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Mobile Magic — كل اللي موبايلك محتاجه",
+  "short_name": "Mobile Magic",
+  "description": "متجر Mobile Magic لإكسسوارات الموبايل الأصلية في مصر: جرابات، باور بانك، شواحن سريعة، سماعات، كابلات واسكرينات، بشحن لكل المحافظات والدفع عند الاستلام.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0A58CA",
+  "categories": ["shopping"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

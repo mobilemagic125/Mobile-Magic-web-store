@@ -3,6 +3,7 @@ import { Truck, ShieldCheck, Banknote, MessageCircle, MapPin } from "lucide-reac
 import { useCategories } from "@/hooks/useCatalog";
 import { STORE_CONFIG, buildWhatsAppUrl } from "@/lib/catalog";
 import logo from "@/assets/logo-transparent.webp";
+import InstallAppRow from "@/components/InstallAppRow";
 
 const Footer = () => {
   const { data: categories = [] } = useCategories();
@@ -174,6 +175,8 @@ const Footer = () => {
           </div>
         </div>
       </div>
+
+      <InstallAppRow />
 
       {/* Bottom Legal Bar */}
       <div className="border-t border-white/10">

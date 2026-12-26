@@ -11,6 +11,7 @@ import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
 import CartDrawer from "@/components/CartDrawer";
 import ScrollToTop from "@/components/ScrollToTop";
+import OfflineNotice from "@/components/OfflineNotice";
 import Index from "./pages/Index";
 
 const Shop = lazy(() => import("./pages/Shop"));
@@ -38,6 +39,7 @@ const PageLoader = () => (
 const StoreLayout = () => (
   <div className="flex flex-col min-h-screen">
     <Header />
+    <OfflineNotice />
     <main className="flex-grow">
       <Suspense fallback={<PageLoader />}>
         <Routes>
