@@ -128,14 +128,30 @@ function head({
   return `${START}\n    ${lines.join("\n    ")}\n    ${END}`;
 }
 
+function decodeRoute(routePath) {
+  try {
+    const decoded = decodeURIComponent(routePath);
+    return decoded.split("/").length === routePath.split("/").length ? decoded : routePath;
+  } catch {
+    return routePath;
+  }
+}
+
 function writePage(routePath, headHtml) {
   // A flat file per route, not a directory with an index.html: Pages answers
   // /shop from shop.html directly, where a directory would 308 to /shop/ and
   // put the address out of step with its own canonical.
+  //
+  // Pages decodes the address before it looks for the file, so a sku carrying
+  // a space is requested as /product/OFF%201 and looked up as "OFF 1.html". The
+  // file on disk therefore has to carry the decoded name; writing the encoded
+  // one left that product's page answering 404 while the sitemap still pointed
+  // at it. A name that would decode into an extra path segment stays as it is.
+  const filePath = decodeRoute(routePath);
   const target =
     routePath === "/"
       ? path.join(DIST, "index.html")
-      : path.join(DIST, `${routePath.replace(/^\//, "")}.html`);
+      : path.join(DIST, `${filePath.replace(/^\//, "")}.html`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, shell.replace(new RegExp(`${START}[\\s\\S]*?${END}`), headHtml), "utf8");
 }
